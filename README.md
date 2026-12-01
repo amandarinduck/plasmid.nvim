@@ -86,6 +86,8 @@ and network access to `eutils.ncbi.nlm.nih.gov`.
 | `:DnaDigestPartial BbsI` on pBR322: the three sites bound ten fragments — the complete digest first, then the read-throughs, with `missed` counting the sites each one skipped | The same set as a ladder: four bands at 4,361 bp (the intact plasmid and the three single-cut linears), then every span two sites can bound |
 | ![A dephosphorylated part](docs/screenshots/staged_part.png) | ![It will not close](docs/screenshots/dephos_ligation.png) |
 | `:DnaCloneTreat dephos` on a staged pUC19 EcoRI vector: the part list names the treatment and both ends read "no 5′ P" | `:DnaLigate` on it: the overhangs still anneal, but with no phosphate on either side the product is linear, and the report says so |
+| ![Chromatogram](docs/screenshots/trace_chromatogram.png) | ![A trace under an alignment difference](docs/screenshots/trace_alignment.png) |
+| `:DnaTrace 11` on a 3730 read: the four dye traces with the called bases and their quality above. The basecaller called K, Y, Y, Y in the first thirteen bases — two dyes at one position, drawn as two curves of comparable height, and the header gives the ratio (0.61) | `gt` in the alignment view at the one difference. The read is placed on the minus strand, so the alignment row shows G; the chromatogram shows base 300 of the read, called C at q55, because the peak belongs to the base that was called |
 
 </details>
 
@@ -124,6 +126,8 @@ and network access to `eutils.ncbi.nlm.nih.gov`.
 | Bench plan | `:DnaClonePlan`: the parts and where each came from, the reaction, the expected product and its junctions, the by-products the same parts can give, a diagnostic digest chosen so its band pattern tells the product from each of them (or the statement that none does), and colony-PCR and sequencing primers across every junction, sized on the product and on each by-product |
 | Assembly-aware primer design | `:DnaPrimerDesign into={part}` adds the homology or Type IIS tails the assembly needs, then amplifies and assembles the chosen pair to check it closes |
 | Large records | a bacterial genome opens in about a second: above `linear.window.threshold` the view lays out only the rows a window is showing, and `:DnaOverview` draws the whole record one row per span, with a jump into the sequence |
+| Read Sanger traces (`.ab1`) | yes, in pure Lua: base calls, per-base quality, peak positions, the four dye channels and the run metadata, checked entry by entry against Biopython's Abi parser. A trace opens as a linear record, so search, alignment and the views work on it; ABIF is never written |
+| Chromatogram | `:DnaTrace` draws the four dye traces on the braille canvas with the base calls and their quality above, in a scrollable window of a few dozen bases, with the vertical scale stated and switchable between per-window and whole-trace; `gt` in the alignment view opens it at the difference under the cursor, showing the base that was *called* even when the read sits on the minus strand |
 | Alignment | `:DnaAlign` places a query on the record (either strand, across the origin), `:DnaAlignReads` places a whole run of reads, `:DnaCompare` compares two molecules and ignores a different origin; differences are listed with the feature, codon and effect, and can be written on as `variation` features |
 | Mouse | drag to select a region, double click to select a feature, Ctrl-click two primers to select the product they make |
 | Primer direction | `:DnaPrimerFlip` replaces a primer with its reverse complement and binds it again; a tailed primer is refused, since the overhang would end up at the 3' end |
@@ -143,6 +147,20 @@ and network access to `eutils.ncbi.nlm.nih.gov`.
   `:DnaRaw` on a SnapGene file shows a packet table and the XML packets.
   Edited primers cannot be written to SnapGene yet; such a write is refused
   rather than dropping them.
+- **ABIF (`.ab1`)**: the container an ABI sequencer writes a Sanger trace
+  into — a header, a directory of tagged entries, and the data they point at.
+  Every entry is decoded, not only the ones the chromatogram needs, and the
+  ones whose element type this reader does not interpret keep their bytes and
+  are still listed by `:DnaRaw`. The classic trap is handled: an entry of four
+  bytes or fewer stores its value *in* the directory record rather than at an
+  offset — 347 of the 768 entries in the fixture corpus do, including `FWO_`,
+  `MODL` and most dye names. The record carries the basecaller's call
+  (`PBAS2`), its quality (`PCON2`), the peak positions (`PLOC2`) and the four
+  channels (`DATA9`–`12`) in the order `FWO_` gives. Reading agrees with
+  Biopython's Abi parser on 767 of 768 directory entries across the eight
+  files; see [docs/traces_report.md](docs/traces_report.md) for the one
+  divergence and what cannot be compared. ABIF is read-only: a corrupt or
+  truncated file is refused with a message rather than half-parsed.
 - **`.prot`** means a SnapGene protein file. MacVector also uses `.prot`; those
   files are reported as unsupported rather than misread.
 - **Alphabet detection** (FASTA): letters outside the IUPAC nucleotide codes
@@ -682,6 +700,51 @@ circular molecule into phase before comparing, so a different origin is not
 reported as a difference — the header says what rotation and strand it had to
 apply.
 
+### Sanger traces
+
+A sequencing facility sends back `.ab1` files. `:e well_A.ab1` opens one as a
+record like any other: the base calls are the sequence, so search, alignment
+and the views work on it, and the quality, the peak positions and the four dye
+channels ride along on the record. The name is the sample name the facility
+typed (`SMPL`), falling back to the file stem; the id is always the file stem;
+the topology is linear, because a read is one strand of one fragment off a
+capillary. A trace is read-only — `:w copy.fasta` saves the sequence in a
+format the plugin does write, and the whole `.ab1` stays on the record so
+nothing is lost by opening it.
+
+`:DnaTrace [base]` draws the chromatogram: the four dye traces on the braille
+canvas in the base colours, the called bases on their own peaks, a quality bar
+above each, the current base marked and a dotted guide carrying it down onto
+its peak. `h`/`l` move a base, `{`/`}` a window, `+`/`-` change how many bases
+are across it. The header names the base, its quality, its scan, the four dye
+heights under it and the ratio of the second-tallest to the tallest — a clean
+call is a few percent, a heterozygote around a half — and an ambiguous call
+(`K`, `Y`, `R`, …) is drawn in its own colour, so a mixed peak looks like one.
+
+Fluorescence is not calibrated between runs, between capillaries, or along one
+read, so the picture states its scale. `s` switches between **window** (the
+tallest sample in this window is full height: a weak region stays legible and
+the four dye heights can be compared with each other — the default) and
+**trace** (the tallest sample anywhere in the read is: one window can be
+compared with another). Both numbers are printed either way, and anything
+clipped at the top is counted in the same line. Quality bars are never
+rescaled: they run against a fixed ceiling of 60, because a phred value means
+the same thing everywhere.
+
+In the alignment view, `gt` opens the chromatogram at the difference under the
+cursor, so a mismatch can be judged against the peak instead of taken on
+trust. A read placed on the minus strand is the case that needs care: it is
+aligned as its reverse complement and shown that way, but the trace does not
+reverse — a peak belongs to the base the instrument *called*. Query position
+`p` of an `n`-base read is therefore read base `n - p + 1`, and the base the
+chromatogram shows is the complement of the one on the alignment row. The
+header says both:
+
+```
+ base 300 of 1165: C  ·  q55  ·  scan 3650  ·  C 829  T 0  A 0  G 0  ·  second/first 0.00
+ minus strand: the alignment shows G at query 866; the trace is base 300 of the read, called C
+```
+
 ### Fetching from NCBI
 
 `:DnaFetch L09137.2` downloads a record from NCBI and opens it in a new,
@@ -836,7 +899,7 @@ from a decoration provider that touches only on-screen rows.
 <summary> Click to expand </summary>
 
 ```
-nvim -l tests/run.lua                        # all 473 specs, headless, no dependencies
+nvim -l tests/run.lua                        # all 496 specs, headless, no dependencies
 nvim -l tests/run.lua detect                 # filter by spec name
 PLASMID_TEST_GROUP=0 nvim -l tests/run.lua   # the whole suite in the continuous layout
 ```
@@ -845,6 +908,13 @@ PLASMID_TEST_GROUP=0 nvim -l tests/run.lua   # the whole suite in the continuous
   compared with Biopython's interpretation (`tests/oracle/expected/*.json`,
   regenerated by `tests/oracle/dump_biopython.py`; Python is a development tool
   only, never a runtime dependency).
+- **Traces:** the pure-Lua ABIF reader is compared with Biopython's Abi parser
+  entry by entry over the whole directory of all eight `.ab1` fixtures, not
+  only the fields the chromatogram uses: 767 of 768 entries agree exactly
+  (`tests/oracle/dump_abif.py`), and the one that does not is a Biopython
+  quirk described in [docs/traces_report.md](docs/traces_report.md). The
+  4,912 base calls, their 4,912 quality values and 351,472 channel samples
+  match. Corrupt, truncated and non-ABIF files are refused with a message.
 - **Round-trip:** each fixture is written back byte-identical. A forced
   canonical rewrite re-parses to the same model. Features written to SnapGene
   files are re-read by Biopython.
@@ -1059,8 +1129,8 @@ synthetic record covering the rest of the grammar.
 
 ## Roadmap
 
-- **Alignment, further:** reading Sanger traces, and a consensus across a set
-  of reads.
+- **Alignment, further:** a consensus across a set of reads, and placement
+  that takes the quality values a trace carries into account.
 - **Later:** writing edited primers back to SnapGene files, and a piece-table
   store for editing records larger than ~100 kb.
 

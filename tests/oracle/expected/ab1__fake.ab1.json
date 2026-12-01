@@ -1,0 +1,5 @@
+{
+ "error": "ValueError: File should start with ABIF, not b'This'",
+ "file": "fake.ab1",
+ "size": 26
+}

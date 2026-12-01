@@ -8,6 +8,7 @@ M.defaults = {
     "*.fa", "*.fasta", "*.fna", "*.ffn", "*.fas", "*.fsa",
     "*.faa", "*.pep", "*.gp", "*.gpff",   -- protein FASTA / GenPept
     "*.dna", "*.prot", "*.rna",           -- SnapGene
+    "*.ab1",                              -- ABI Sanger trace (read-only)
   },
   -- Use feature colours stored in the file (SnapGene segments, ApE/Benchling
   -- /ApEinfo_*color) when they are legible; otherwise colour by feature type.
@@ -99,6 +100,27 @@ M.defaults = {
       gel_lanes = 6,          -- by-product lanes drawn on the plan's gel
       max_sets = 2000,        -- cap on enzyme sets evaluated
       top_singles = 24,       -- single enzymes carried forward into the pair search
+    },
+  },
+  -- Sanger traces (:DnaTrace, and the chromatogram key in the alignment view)
+  trace = {
+    bases = 30,               -- bases across the chromatogram window
+    height = 12,              -- rows of trace drawn below the base calls
+    quality_rows = 2,         -- rows of quality bar chart above them (0 = none)
+    -- "window": the tallest sample in this window is full height, so a weak
+    -- region stays legible and the four dye heights can be compared with each
+    -- other. "trace": the tallest sample in the whole read is, so one window
+    -- can be compared with another. s toggles it either way.
+    scale = "window",
+    keymaps = {
+      next_base = "l", prev_base = "h",
+      next_window = "}", prev_window = "{",
+      first = "gg", last = "G",
+      scale = "s",            -- window / whole-trace vertical scale
+      wider = "+", narrower = "-",
+      centre = "<CR>",        -- centre on the base under the cursor
+      close = "q",
+      from_alignment = "gt",  -- in the alignment view: the trace at this difference
     },
   },
   -- sequence alignment (:DnaAlign, :DnaAlignReads, :DnaCompare)

@@ -484,6 +484,11 @@ local function register_commands()
     require("plasmid.cloneplan").run(vim.api.nvim_get_current_buf(), a.args ~= "" and a.args or nil, a.bang)
   end, { nargs = "?", bang = true, complete = "file",
     desc = "Bench plan for the last assembly: parts, product, by-products, diagnostic digest, primers (! writes a file)" })
+  -- Sanger traces ----------------------------------------------------------
+  cmd("DnaTrace", function(a)
+    local buf = cur()
+    if buf then require("plasmid.trace").command(buf, a.fargs) end
+  end, { nargs = "?", desc = "Chromatogram of this .ab1 read, centred on a base (default: the cursor)" })
   -- Sequence alignment ----------------------------------------------------
   local function align_complete(lead)
     local out = { "selection", "mode=semi", "mode=global", "mode=local",
@@ -688,6 +693,7 @@ local function register_commands()
     local text = fh:read("*a")
     fh:close()
     if st.format == "snapgene" then text = require("plasmid.io.snapgene").describe(text) end
+    if st.format == "abif" then text = require("plasmid.io.abif").describe(text) end
     vim.cmd("vsplit")
     local raw = vim.api.nvim_create_buf(false, true)
     vim.api.nvim_buf_set_lines(raw, 0, -1, false, vim.split(text, "\r?\n"))

@@ -1,0 +1,42 @@
+                     ||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||     
+ 226032_C-ME-1…  497 AGGTGATGTCCAACTTGATGTTGACGTTGTAGGCGCCGGGCAGCTGCACGGGCTTCTTGGCCTTGTAGGTGGTCTTGACCTCAGCGTCGTAGTGGCCGCCGTCCTTCAGCTTCAGCCTCTGCTT 620 
+                                                                                                                                                      
+ minus_ref       681 GATCTCGCCCTTCAGGGCGCCGTCCTCGGGGTACATCCGCTCGGAGGAGGCCTCCCAGCCCATGGTCTTCTTCTGCATTACGGGGCCGTCGGAGGGGAAGTTGGTGCCGCGCAGCTTCACCTTG 804 
+                     ||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||     
+ 226032_C-ME-1…  621 GATCTCGCCCTTCAGGGCGCCGTCCTCGGGGTACATCCGCTCGGAGGAGGCCTCCCAGCCCATGGTCTTCTTCTGCATTACGGGGCCGTCGGAGGGGAAGTTGGTGCCGCGCAGCTTCACCTTG 744 
+                                                                                                                                                      
+ minus_ref       805 TAGATGAACTCGCCGTCCTGCAGGGAGGAGTCCTGGGTCACGGTCACCACGCCGCCGTCCTCGAAGTTCATCACGCGCTCCCACTTGAAGCCCTCGGGGAAGGACAGCTTCAAGTAGTCGGTGA 928 
+                     ||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||| ||     
+ 226032_C-ME-1…  745 TAGATGAACTCGCCGTCCTGCAGGGAGGAGTCCTGGGTCACGGTCACCACGCCGCCGTCCTCGAAGTTCATCACGCGCTCCCACTTGAAGCCCTCGGGGAAGGACAGCTTCAAGTAGTCGGGGA 868 
+                                                                                                                                                      
+ minus_ref       929 TGTCGGCGGGGTGCTTCACGTAGGCCTTGGAGCCGTACATGAACTGAGGGGACAGGATGTCCCAGGCGAAGGGCAGGGGGCCACCCTTGGTCACCTTCAGCTTGGCGGTCTGGGTGCCCTCGTA 1052
+                     ||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||     
+ 226032_C-ME-1…  869 TGTCGGCGGGGTGCTTCACGTAGGCCTTGGAGCCGTACATGAACTGAGGGGACAGGATGTCCCAGGCGAAGGGCAGGGGGCCACCCTTGGTCACCTTCAGCTTGGCGGTCTGGGTGCCCTCGTA 992 
+                                                                                                                                                      
+ minus_ref      1053 GGGGCGGCCCTCGCCCTCGCCCTCGATCTCGAACTCGTGGCCGTTCACGGAGCCCTCCATGTGCACCTTGAAGCGCATGAACTCCTTGATGATGGCCATGTTATCCTCCTCGCCCTTGCTCACC 1176
+plasmid://align/1 [-]                                                                                                               38,143         76%
+ Chromatogram: 226032_C-ME-18_pCAGseqF (1165 bases)  ·  ABI 3730 (ABI-3730-XL-1404-021), run 2009-12-12 09:56:53                                      
+ base 300 of 1165: C  ·  q55  ·  scan 3650  ·  C 829  T 0  A 0  G 0  ·  second/first 0.00                                                             
+ minus strand: the alignment shows G at query 866; the trace is base 300 of the read, called C                                                        
+ bases 286–315 of 1165  ·  vertical scale 0–1,581, this window's tallest sample (whole trace is 2,544)                                                
+                                                                                                                                                      
+    ⣶   ⣶    ⣶    ⣶    ⣶    ⣶    ⣶     ⣶   ⣶     ⣶   ⣶    ⣶    ⣶    ⣶    ⣶   ⣶    ⣶    ⣶     ⣶   ⣶     ⣶   ⣶    ⣶    ⣶    ⣶    ⣶    ⣶    ⣶    ⣶    ⣶  
+    ⣿   ⣿    ⣿    ⣿    ⣿    ⣿    ⣿     ⣿   ⣿     ⣿   ⣿    ⣿    ⣿    ⣿    ⣿   ⣿    ⣿    ⣿     ⣿   ⣿     ⣿   ⣿    ⣿    ⣿    ⣿    ⣿    ⣿    ⣿    ⣿    ⣿  
+    A   C    C    C    C    G    C     C   G     A   C    A    T    C    C   C    C    G     A   C     T   A    C    T    T    G    A    A    G    C  
+    286                290                                               300                                              310                      315
+                                                ⢸⠹⡀                     ⠨                                                                             
+                                                ⡇ ⡇                     ⠨                                                                             
+                                                ⡇ ⢣                     ⠨                   ⢀⢤                                                        
+                                               ⢸  ⢸                     ⠨                   ⡜⠈⡆                                                       
+            ⢰⠒⡆        ⣀              ⡎⢣       ⢸  ⢸           ⡖⠲⡀  ⢀⡀   ⠨                   ⡇ ⢣           ⢸⠉⢇            ⢠⠲⡀  ⣠⢤                      
+   ⢀⣀       ⡜ ⢸  ⢠⠋⡆  ⢰⠁⡇            ⢸ ⠘⡄      ⡜  ⠈⡆⢀⠖⢢      ⢀⠇ ⡇  ⡎⠘⡄  ⢨⢄   ⡠⡄  ⢠⠋⢇       ⢰⠁ ⢸       ⣀⣀  ⡎ ⢸  ⢰⠒⡄       ⡏ ⡇ ⢠⠃⠘⡄       ⢀⣀⡀  ⣀⣀   ⡠⢤  
+  ⢠⠃⠈⡆ ⢰⠉⢣  ⡇ ⠘⡄ ⡜ ⢸  ⡇ ⢸  ⡎⠙⡄   ⡠⢄  ⡜  ⡇      ⡇   ⡇⡸ ⠸⡀     ⢸  ⢱ ⢠⠃ ⡇ ⢀⠯⠘⡄ ⢠⠃⠸⡀ ⡜ ⠸⡀      ⢸  ⠸⡀⢀⠎⢹  ⢰⠁⠈⡆ ⡇  ⡇ ⡇ ⢱  ⢠⠒⡆ ⢠⠃ ⢸ ⢸  ⡇  ⢠⠋⢆  ⡜ ⢇ ⢰⠁⠈⡆ ⢠⠃ ⡇ 
+  ⢸  ⡇ ⡜ ⠈⡆⢠⠃  ⡇⢀⠇ ⠈⡆⢠⠃ ⠈⡆⢰⠁ ⢣  ⢰⠃⠘⡄ ⡇  ⢱ ⢠⠒⡆  ⡇   ⢇⡇  ⡇     ⡸  ⠸⡀⡸  ⢸ ⢸⠨ ⢇ ⡜  ⡇ ⡇  ⡇ ⡞⠉⢱  ⡇   ⡇⡸  ⡇ ⢸  ⡇⢠⠇  ⡇⢠⠃ ⠸⡀ ⡇ ⢱ ⢸  ⠸⡀⡇  ⢣  ⡞ ⠸⡀⢠⠃ ⢸ ⢸  ⡇ ⢸  ⢧ 
+  ⡎  ⢸ ⡇  ⡇⢸   ⢸⢸   ⢇⢸   ⢇⡜  ⠸⡀ ⡎  ⢇⢸⠁  ⢸⢀⠇ ⢸ ⢰⠁   ⢸⡇  ⢇ ⡞⠉⢦ ⡇   ⡇⡇  ⠘⡄⡎⠨ ⢸ ⡇  ⢱⢸   ⢣⢰⠁ ⠸⡀ ⡇   ⢣⡇  ⢣ ⡇  ⢸⢸   ⢣⢸   ⡇⢸  ⠈⡆⡎   ⡇⡇  ⢸ ⢀⠇  ⡇⢸  ⠘⡄⡇  ⢸ ⡎  ⢸ 
+ ⡀⡇  ⢸⣰⠁  ⢱⡏   ⠈⡎   ⠸⠇   ⢸⡇   ⡇⢰⠁  ⢸⡸    ⣿  ⠈⡇⢸    ⢸⡀  ⢸⢰⠁ ⠸⣰⠁   ⢧⠃   ⢣⠃⠨  ⡿   ⠘⡜   ⠸⡸   ⡇⢀⠇   ⢸⠇  ⠸⣀⠇  ⢸⡎   ⢸⡇   ⢸⡎   ⢧⠃   ⢸⠁   ⡇⡸   ⢸⠇   ⣇⡇  ⠸⡀⡇  ⠘⡄
+ ⢹    ⣏   ⠘⠁             ⢸⡅   ⢱⡜    ⠃    ⣿   ⢸⡜    ⡸⡇   ⡟   ⡟    ⣼    ⠈ ⠨       ⠃    ⣇   ⢸⢸    ⢸⡆   ⢿   ⢠⢇   ⢸⡁   ⢸⡃   ⠈    ⢸⡀   ⢱⡇        ⢸⡀   ⢿⠁   ⢳
+ ⣋⣣⣤⣤⣼⣘⣦⣤⣄⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣤⣤⣜⣣⣤⣤⣀⣠⣣⣤⣄⣀⣀⣀⣀⣀⣤⣰⣉⣦⣤⣤⣤⣷⣤⣤⣤⣴⣃⣸⣤⣤⣼⣘⣤⣤⣴⣋⣆⣠⣤⣴⣋⣦⣤⣄⣀⣀⣀⣨⣀⣀⣀⣀⣀⣀⣀⣀⣀⣠⣤⣼⣙⣦⣤⣤⣤⣿⣤⣄⣤⣤⣇⣱⣤⣤⣤⣋⣦⣤⣤⣞⣘⣤⣤⣤⣋⣱⣤⣤⣤⣜⣧⣤⣄⣀⣀⣀⣀⣤⣤⣏⣧⣤⣤⣤⣼⣦⣤⣄⣀⣀⣀⣀⣤⣤⣃⣳⣤⣤⣤⣟⣦⣤⣤⣤⣋
+                                                                                                                                                      
+ h l base   { } window   gg G ends   s scale   <CR> centre here   q close                                                                             
+~                                                                                                                                                     
+                                                                                                                                    1,1           All 

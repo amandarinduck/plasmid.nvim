@@ -608,6 +608,11 @@ function M.set_keymaps(b)
   vim.keymap.set("n", k.annotate or "ga", function() M.annotate(b) end,
     vim.tbl_extend("force", o, { desc = "plasmid: annotate the differences" }))
   vim.keymap.set("n", k.close or "q", "<cmd>close<cr>", o)
+  -- trace hook: when the query is a Sanger read, plasmid.trace adds its own
+  -- keymap here for the chromatogram at the difference under the cursor. It
+  -- is a no-op for every other kind of query, and this module knows nothing
+  -- else about traces.
+  require("plasmid.trace").attach(b)
 end
 
 local function cursor_of(b)
@@ -771,11 +776,14 @@ end
 
 --- Build the view context for an alignment of `aln` (from M.align_query)
 --- against `rec`.
-local function align_context(src, rec, aln, diffs, query_name, query_len)
+--- `query_rec` is the record the query came from, when it came from one: the
+--- trace track reads it off the context to draw the read's chromatogram.
+local function align_context(src, rec, aln, diffs, query_name, query_len, query_rec)
   local L = rec:len()
   local wrapped = aln.wraps and aln.ref_start_abs
   return {
     src = src, rec = rec, aln = aln, diffs = diffs,
+    query_rec = query_rec,
     unit = rec:unit(),
     ref_label = rec.name, query_label = query_name,
     ref_len = L, query_len = query_len,
@@ -810,7 +818,7 @@ function M.align(buf, fargs)
   end
   local diffs = M.differences(rec, aln)
   V.annotate(rec, diffs)
-  local ctx = align_context(buf, rec, aln, diffs, name, #aln.query_seq)
+  local ctx = align_context(buf, rec, aln, diffs, name, #aln.query_seq, q.rec)
   local b = M.show(ctx)
   notify(("%s placed at %d..%d (%s identity, %d difference%s)"):format(name, aln.ref_start, aln.ref_stop,
     pct(aln.identity), #diffs, #diffs == 1 and "" or "s"))
@@ -918,8 +926,10 @@ function M.place_read(rec, read, o)
   end
   local diffs = M.differences(rec, aln)
   V.annotate(rec, diffs)
+  -- `rec` is carried for the trace track: a read that came from a .ab1 has
+  -- its chromatogram on the record, and nothing else here needs it.
   return { name = read.name, file = read.file, aln = aln, diffs = diffs, seq = read.seq,
-    length = #aln.query_seq }
+    length = #aln.query_seq, rec = read.rec }
 end
 
 local function read_table_lines(rec, rows, unplaced)
@@ -1032,7 +1042,7 @@ function M.open_read(b, n)
   if not row then
     return notify(("put the cursor on a read row (1..%d)"):format(#S.rows), vim.log.levels.WARN)
   end
-  local ctx = align_context(S.src, S.rec, row.aln, row.diffs, row.name, row.length)
+  local ctx = align_context(S.src, S.rec, row.aln, row.diffs, row.name, row.length, row.rec)
   local vb = M.show(ctx)
   return vb, row
 end

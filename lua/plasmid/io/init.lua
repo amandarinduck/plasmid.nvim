@@ -5,6 +5,7 @@ M.formats = {
   genbank = require("plasmid.io.genbank"),
   fasta = require("plasmid.io.fasta"),
   snapgene = require("plasmid.io.snapgene"),
+  abif = require("plasmid.io.abif"),
 }
 
 M.extensions = {
@@ -13,6 +14,7 @@ M.extensions = {
   fa = "fasta", fasta = "fasta", fna = "fasta", ffn = "fasta", fas = "fasta", seq = "fasta", fsa = "fasta",
   faa = "fasta", pep = "fasta", mpfa = "fasta",
   dna = "snapgene", prot = "snapgene", rna = "snapgene",
+  ab1 = "abif",
 }
 
 -- Extensions that pin the alphabet regardless of content.
@@ -26,6 +28,7 @@ end
 --- Detect format from content first, extension second.
 function M.detect(text, path)
   if M.formats.snapgene.is_snapgene(text) then return "snapgene" end
+  if M.formats.abif.is_abif(text) then return "abif" end
   local head = text:sub(1, 4096):gsub("^\239\187\191", "") -- strip UTF-8 BOM
   local first = head:match("^%s*(.)")
   if head:match("^%s*LOCUS") or head:match("\nLOCUS ") then return "genbank" end
@@ -51,6 +54,10 @@ function M.parse(text, path, fmt)
       return nil, "not a SnapGene file: only SnapGene .prot files are supported (MacVector .prot is not)"
     end
     return nil, "not a SnapGene file (missing SnapGene header)"
+  end
+  if fmt == "abif" and not M.formats.abif.is_abif(text) then
+    local _, why = M.formats.abif.header(text)
+    return nil, why
   end
   local opts = {}
   if M.protein_extensions[ext_of(path) or ""] then opts.alphabet = "protein" end

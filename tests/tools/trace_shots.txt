@@ -1,0 +1,13 @@
+# The Sanger chromatogram: a .ab1 opened as a record like any other file.
+#
+# 3730.ab1 opens GGGCGAGCKYYAY -- the basecaller itself called four ambiguity
+# codes in the first thirteen bases -- so the window around base 11 is a
+# window of mixed peaks, which is what the picture has to make visible.
+#
+# Run from the repo root:
+#   python tests/tools/tui_capture.py tests/fixtures/ab1/3730.ab1 \
+#     docs/screenshots/trace --script tests/tools/trace_shots.txt \
+#     --rows 24 --cols 150 --pre "set laststatus=0"
+_open|:DnaTrace 11\r<wait>
+_alone|:only!\r<wait>
+chromatogram|:\e<wait>

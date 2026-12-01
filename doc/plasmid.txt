@@ -17,13 +17,14 @@ CONTENTS                                                    *plasmid-contents*
  12. NCBI fetch ........................... |plasmid-fetch|
  13. Cloning .............................. |plasmid-cloning|
  14. Alignment ............................ |plasmid-align|
- 15. Large records ........................ |plasmid-large|
- 16. Mappings ............................. |plasmid-mappings|
- 17. Commands ............................. |plasmid-commands|
- 18. Configuration ........................ |plasmid-config|
- 19. Highlights ........................... |plasmid-highlights|
- 20. Files and fidelity ................... |plasmid-files|
- 21. Known issues ......................... |plasmid-issues|
+ 15. Sanger traces ........................ |plasmid-sanger|
+ 16. Large records ........................ |plasmid-large|
+ 17. Mappings ............................. |plasmid-mappings|
+ 18. Commands ............................. |plasmid-commands|
+ 19. Configuration ........................ |plasmid-config|
+ 20. Highlights ........................... |plasmid-highlights|
+ 21. Files and fidelity ................... |plasmid-files|
+ 22. Known issues ......................... |plasmid-issues|
 
 ==============================================================================
 1. INTRODUCTION                                                *plasmid-intro*
@@ -799,13 +800,105 @@ per base. Pairs within `align.max_cells` are aligned over the full matrix;
 larger ones inside a band around the diagonals that shared 11-mers vote for,
 which needs the two sequences to be versions of each other — unrelated long
 sequences are declined rather than aligned badly. There is no multiple
-alignment, no consensus, and no trace (.ab1) reading.
+alignment and no consensus. Sanger traces are read
+and drawn: see |plasmid-sanger|.
 
 The engine agrees with Biopython's PairwiseAligner on all 1,097 cases of the
 committed corpus; see docs/alignment_report.md.
 
 ==============================================================================
-15. LARGE RECORDS                                              *plasmid-large*
+15. SANGER TRACES                                             *plasmid-sanger*
+
+A sequencing facility sends back .ab1 files. plasmid reads the ABIF container
+in pure Lua and opens one as a record like any other file, so the views,
+search, alignment and everything else work on a read.
+
+What is read ~
+The base calls (PBAS2, the basecaller's own call), the per-base quality
+(PCON2), the peak position of each base in scan units (PLOC2), the four dye
+channels (DATA9-12) in the order the file gives (FWO_), and the run metadata:
+sample name, instrument and model, run and collection dates and times, well,
+polymer, dye set, software version and the sample comment. Every other
+directory entry is decoded and kept too; `:DnaRaw` lists all of them with
+their type, element count and value, including the ones whose element type
+this reader does not interpret.
+
+The record ~
+  name          the sample name the facility typed (SMPL), or the file stem
+                when the file has none
+  id            the file stem, always, so the two never swap
+  description   the instrument, the run date and the sample comment
+  topology      linear. A read is one strand of one fragment off a
+                capillary; nothing in the file could make it circular.
+  sequence      the basecaller's call, verbatim, case included
+A trace is read-only: ABIF is what the sequencer wrote, and plasmid does not
+write it. `:w copy.fasta` or `:w copy.gb` saves the sequence in a format it
+does write. The whole .ab1 stays on the record, so nothing is lost by opening
+it.
+
+A file that is not a trace -- truncated, corrupt, or not ABIF at all -- is
+refused with a message saying what was wrong, rather than half-parsed.
+
+The chromatogram ~
+
+:DnaTrace [base]                                                   *:DnaTrace*
+                                Draw the chromatogram of this read, centred
+                                on {base} (default: the base under the
+                                cursor). The window is `trace.bases` bases
+                                wide.
+
+The four dye traces are drawn on the braille canvas in the base colours, with
+the called bases on their own peaks and a quality bar above each. The marked
+base is highlighted and a dotted guide carries it down onto its peak. The
+header line names the base, its quality, its scan, the four dye heights under
+it and the ratio of the second-tallest to the tallest -- which is how a mixed
+peak is argued about: a clean call is a few percent, a heterozygote around a
+half. An ambiguous call (K, Y, R, ...) is drawn in its own colour.
+
+  h l       previous / next base
+  { }       previous / next window
+  gg G      first / last base
+  s         switch the vertical scale
+  + -       more / fewer bases in the window
+  <CR>      centre on the base under the cursor
+  q         close
+
+The vertical scale ~
+Fluorescence is not calibrated between runs, between capillaries, or along
+one read, so there is no absolute unit to draw against. Two scales are
+honest, and `s` switches between them:
+  window  the tallest sample inside this window is full height, so a weak
+          region stays legible and the four dye heights can be compared with
+          each other. The default (`trace.scale`).
+  trace   the tallest sample anywhere in the read is full height, so one
+          window can be compared with another and a dying signal looks like
+          one.
+Either way the header states the number the top of the picture corresponds
+to, and both numbers are shown. A sample above the ceiling is clipped at the
+top and the clipping is counted in the same line. Quality bars are not
+rescaled: they run against a fixed ceiling of 60, because a phred value means
+the same thing everywhere.
+
+The trace under an alignment ~
+In the alignment view (|plasmid-align|), `gt` opens the chromatogram at the
+difference under the cursor, so a mismatch can be judged against the peak
+rather than taken on trust. It works whenever the query came from a .ab1
+file, and does nothing when it did not.
+
+A read placed on the minus strand is the case to understand. The read is
+aligned as its reverse complement, and the alignment view shows it that way
+with coordinates running along that strand. The trace does not reverse: a
+peak belongs to the base the instrument called, which is on the read's own
+strand. So query position p of an n-base read is read base (n - p + 1), and
+the base the chromatogram shows there is the complement of the one on the
+alignment row. The header says both, so the swap can be seen rather than
+assumed:
+
+  minus strand: the alignment shows G at query 866; the trace is base 300
+  of the read, called C
+
+==============================================================================
+16. LARGE RECORDS                                              *plasmid-large*
 
 A bacterial genome is a quarter of a million rows of sequence. Above
 `linear.window.threshold` residues the linear view counts how many rows the
@@ -927,7 +1020,7 @@ scrolls if the record needs more rows than the window has.
     }
 
 ==============================================================================
-16. MAPPINGS                                                *plasmid-mappings*
+17. MAPPINGS                                                *plasmid-mappings*
 
   <Tab>     Toggle linear/circular, keeping the base-pair position.
   <CR>      Linear: feature details. Circular: open that position in linear.
@@ -970,7 +1063,7 @@ Switch pieces off with the `mouse` table in |plasmid-config|.
 Change or disable (set to "") via the `keymaps` table in |plasmid-config|.
 
 ==============================================================================
-17. COMMANDS                                                *plasmid-commands*
+18. COMMANDS                                                *plasmid-commands*
 
 Viewing ~
 :DnaOpen {file}                 Open a sequence file.               *:DnaOpen*
@@ -1063,8 +1156,12 @@ Cloning ~
 :DnaClonePlan[!] [path]         The bench plan for the last assembly
                                 (|plasmid-clone-plan|).
 
+Sanger traces ~
+:DnaTrace [base]                The chromatogram of this .ab1 read
+                                (|plasmid-sanger|).
+
 ==============================================================================
-18. CONFIGURATION                                             *plasmid-config*
+19. CONFIGURATION                                             *plasmid-config*
 
 Defaults, abridged (see lua/plasmid/config.lua for every key):
 >lua
@@ -1140,7 +1237,7 @@ Defaults, abridged (see lua/plasmid/config.lua for every key):
 Without setup(), defaults are used, or `vim.g.plasmid` if set before loading.
 
 ==============================================================================
-19. HIGHLIGHTS                                            *plasmid-highlights*
+20. HIGHLIGHTS                                            *plasmid-highlights*
 
 PlasmidTitle PlasmidHeader PlasmidRuler PlasmidComplement PlasmidBackbone
 PlasmidTick PlasmidLeader PlasmidCenter PlasmidBaseA PlasmidBaseC
@@ -1157,13 +1254,18 @@ PlasmidGelLadder PlasmidGelBand PlasmidGelBandStrong PlasmidGelLabel
 PlasmidGelWell
 PlasmidPrimer PlasmidPrimerTail (5' tails) PlasmidPrimerMismatch
 PlasmidPrimerArrow PlasmidPrimerLabel
+PlasmidTraceAxis PlasmidTraceCursor (the marked base and its guide)
+PlasmidTraceMixed (an ambiguous call)
+PlasmidTraceQualLow PlasmidTraceQualMid PlasmidTraceQualHigh (quality bars;
+the dye curves themselves use PlasmidBaseA/C/G/T)
 
 ==============================================================================
-20. FILES AND FIDELITY                                         *plasmid-files*
+21. FILES AND FIDELITY                                         *plasmid-files*
 
-Formats: GenBank/GenPept, FASTA (DNA, RNA, protein), and SnapGene .dna,
-.rna and .prot (read; written back only for files opened from SnapGene).
-Protein records use the linear view only, with positions in aa.
+Formats: GenBank/GenPept, FASTA (DNA, RNA, protein), SnapGene .dna, .rna and
+.prot (read; written back only for files opened from SnapGene), and ABIF
+.ab1 Sanger traces (read only; |plasmid-sanger|). Protein records use the
+linear view only, with positions in aa.
 
 Files are written back byte-for-byte when unmodified: header blocks, every
 feature's original lines, and the file trailer are kept verbatim. Changed parts
@@ -1176,7 +1278,7 @@ encodes them on write. Edited primers cannot yet be written to SnapGene files
 (the write is refused rather than losing them).
 
 ==============================================================================
-21. KNOWN ISSUES                                              *plasmid-issues*
+22. KNOWN ISSUES                                              *plasmid-issues*
 
 Neovim 0.12.2 headless (`nvim --headless`, `nvim -l`) can crash in
 `:redraw!` after a message wider than 'columns'; this happens without the

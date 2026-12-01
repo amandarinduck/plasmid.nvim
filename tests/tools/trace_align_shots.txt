@@ -1,0 +1,18 @@
+# The trace at a difference, with the read on the minus strand.
+#
+# The reference is the 3730 read reverse-complemented with one base changed,
+# so the read places on the minus strand and the alignment row shows the
+# complement of every base it called. gt opens the chromatogram at the
+# difference under the cursor, and it has to show the base that was *called*:
+# the peak belongs to that base, not to the position of its complement.
+#
+# Build the reference first, then run from the repo root:
+#   nvim -l tests/tools/make_trace_ref.lua
+#   python tests/tools/tui_capture.py tests/tmp/minus_ref.fasta \
+#     docs/screenshots/trace --script tests/tools/trace_align_shots.txt \
+#     --rows 40 --cols 150 --pre "set laststatus=0"
+_align|:DnaAlign tests/fixtures/ab1/3730.ab1\r<wait>
+_ref_away|:wincmd k\r:close\r<wait>
+_diff|]d]dzz<wait>
+_trace|gt<wait>
+alignment|:\e<wait>

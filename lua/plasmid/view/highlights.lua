@@ -63,6 +63,16 @@ function M.setup()
   set("PlasmidAlignSilent", { link = "Comment" })
   set("PlasmidAlignMissense", { link = "WarningMsg" })
   set("PlasmidAlignNonsense", { link = "ErrorMsg" })
+  -- Sanger chromatogram (:DnaTrace). The four dye curves borrow the base
+  -- colours below, so a trace is drawn in the colour of the sequence it
+  -- produced; these are the furniture and the two things that are not a
+  -- plain base: the marked base and an ambiguous call.
+  set("PlasmidTraceAxis", { link = "NonText" })
+  set("PlasmidTraceCursor", { fg = "#ffcc00", ctermfg = 220, bold = true })
+  set("PlasmidTraceMixed", { fg = "#c8a2e8", ctermfg = 183, bold = true })
+  set("PlasmidTraceQualLow", { fg = "#d87c7c", ctermfg = 174 })
+  set("PlasmidTraceQualMid", { fg = "#d6b84a", ctermfg = 179 })
+  set("PlasmidTraceQualHigh", { fg = "#86c06c", ctermfg = 107 })
   -- whole-record overview (:DnaOverview). The cells themselves are coloured
   -- with the feature groups above; these are the furniture around them.
   set("PlasmidOverviewCoord", { link = "LineNr" })

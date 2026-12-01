@@ -1,0 +1,173 @@
+{
+ "description": "",
+ "dye": null,
+ "entries": {
+  "AEPt1": {
+   "kind": "nums",
+   "n": 1,
+   "v": [
+    13293
+   ]
+  },
+  "AEPt2": {
+   "kind": "nums",
+   "n": 1,
+   "v": [
+    13293
+   ]
+  },
+  "APXV1": {
+   "kind": "bool",
+   "v": true
+  },
+  "APrV1": {
+   "hex": "31",
+   "kind": "bytes",
+   "n": 1
+  },
+  "DATA1": {
+   "first": 52,
+   "kind": "nums",
+   "last": 0,
+   "max": 1535,
+   "min": 0,
+   "n": 15716,
+   "sha256": "f485958b4d4fbfe85e63b971a33c01df04bba17492a4663aed6d25721132f1c0"
+  },
+  "DATA10": {
+   "first": 101,
+   "kind": "nums",
+   "last": 45,
+   "max": 3453,
+   "min": 0,
+   "n": 15716,
+   "sha256": "a649715157ba6ece98df3f8c7418771cbdbad47e2f49b52bcfc8756947586e5b"
+  },
+  "DATA11": {
+   "first": 28,
+   "kind": "nums",
+   "last": 64,
+   "max": 1698,
+   "min": 0,
+   "n": 15716,
+   "sha256": "990927836254a19f6fbb288d4f0ee94ba78a64ed83107e2b2d91d871adb229e2"
+  },
+  "DATA12": {
+   "first": 81,
+   "kind": "nums",
+   "last": 0,
+   "max": 1595,
+   "min": 0,
+   "n": 15716,
+   "sha256": "4176ffda9ed62774408d596f8298572875a9a30efc65d6aebb363b9577d59cff"
+  },
+  "DATA2": {
+   "first": 101,
+   "kind": "nums",
+   "last": 45,
+   "max": 3453,
+   "min": 0,
+   "n": 15716,
+   "sha256": "a649715157ba6ece98df3f8c7418771cbdbad47e2f49b52bcfc8756947586e5b"
+  },
+  "DATA3": {
+   "first": 28,
+   "kind": "nums",
+   "last": 64,
+   "max": 1698,
+   "min": 0,
+   "n": 15716,
+   "sha256": "990927836254a19f6fbb288d4f0ee94ba78a64ed83107e2b2d91d871adb229e2"
+  },
+  "DATA4": {
+   "first": 81,
+   "kind": "nums",
+   "last": 0,
+   "max": 1595,
+   "min": 0,
+   "n": 15716,
+   "sha256": "4176ffda9ed62774408d596f8298572875a9a30efc65d6aebb363b9577d59cff"
+  },
+  "DATA9": {
+   "first": 52,
+   "kind": "nums",
+   "last": 0,
+   "max": 1535,
+   "min": 0,
+   "n": 15716,
+   "sha256": "f485958b4d4fbfe85e63b971a33c01df04bba17492a4663aed6d25721132f1c0"
+  },
+  "FWO_1": {
+   "hex": "47415443",
+   "kind": "bytes",
+   "n": 4
+  },
+  "PBAS1": {
+   "kind": "bytes",
+   "n": 164,
+   "sha256": "69cd9c456ae37be8d2a326a8eb8419d094c914e85985048824c487beb17a3ea5"
+  },
+  "PBAS2": {
+   "kind": "bytes",
+   "n": 164,
+   "sha256": "3fc118ae3406189329cba594a11c9f3edb13cee5496a587a899f72d60af70083"
+  },
+  "PCON1": {
+   "kind": "bytes",
+   "n": 164,
+   "sha256": "7549d1a72f38d8e2af07ebf7702c98827f347084641b5b20f02295261cb80e62"
+  },
+  "PCON2": {
+   "kind": "bytes",
+   "n": 164,
+   "sha256": "7549d1a72f38d8e2af07ebf7702c98827f347084641b5b20f02295261cb80e62"
+  },
+  "PLOC1": {
+   "first": 4,
+   "kind": "nums",
+   "last": 1888,
+   "max": 1888,
+   "min": 4,
+   "n": 164,
+   "sha256": "d33fb22163a6862db882bd348f56bbab838c5c8d9ad1c91fd7a2cc4986979ff0"
+  },
+  "PLOC2": {
+   "first": 4,
+   "kind": "nums",
+   "last": 1888,
+   "max": 1888,
+   "min": 4,
+   "n": 164,
+   "sha256": "d33fb22163a6862db882bd348f56bbab838c5c8d9ad1c91fd7a2cc4986979ff0"
+  }
+ },
+ "file": "no_smpl1.ab1",
+ "id": "<unknown id>",
+ "length": 164,
+ "machine_model": null,
+ "n_entries": 19,
+ "name": "no_smpl1",
+ "polymer": null,
+ "quality": {
+  "first": [
+   4,
+   7,
+   10,
+   5,
+   4,
+   4,
+   4,
+   4
+  ],
+  "max": 52,
+  "min": 4,
+  "n": 164,
+  "sha256": "e33f389278931f7a97df46eb7ca95b50700174e1e056bfe93d82037b47381992",
+  "sum": 3358
+ },
+ "run_finish": " ",
+ "run_start": " ",
+ "sample_well": null,
+ "sequence": null,
+ "sha256": "47664f0364baee0a60941a8c51144a15b3b44374dbb6f4bd29f3bbee49ad31a4"
+}
