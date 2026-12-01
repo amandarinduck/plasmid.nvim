@@ -298,16 +298,28 @@ function M.query_position(ctx, index)
 end
 
 --- Which base of the read a query position is, and what the alignment row
---- shows there. On a minus-strand placement the query is the reverse
---- complement of the read, so position p is read base (n - p + 1) and the
---- called base is the complement of the one on screen.
+--- shows there. Two things sit between the two numbers. The query may be the
+--- *trimmed* read, so its first position is read base `trim.from`, not base
+--- one. And on a minus-strand placement the query is the reverse complement
+--- of what was trimmed, so counting runs from the other end -- the trace
+--- belongs to the base that was called, which is the base on the read's own
+--- strand, not the position of its complement.
 ---@return integer|nil read_index, string called, string shown
 function M.read_index(aln, trace, qpos)
   if not qpos then return nil end
   local n = #(aln.query_seq or "")
-  if n ~= #trace.bases then return nil, nil, nil, n end
-  local idx = aln.strand == -1 and (n - qpos + 1) or qpos
-  if idx < 1 or idx > n then return nil end
+  local total = #trace.bases
+  -- where the aligned query starts and ends in the read's own numbering
+  local from, to = 1, total
+  local t = aln.trim
+  if t and t.from and t.to and not t.empty then from, to = t.from, t.to end
+  if to - from + 1 ~= n then
+    -- the query is neither the whole read nor the trimmed one: whatever it
+    -- is, this mapping cannot speak for it
+    return nil, nil, nil, n
+  end
+  local idx = aln.strand == -1 and (to - qpos + 1) or (from + qpos - 1)
+  if idx < 1 or idx > total then return nil end
   local called = trace.bases:sub(idx, idx)
   local shown = aln.query_seq:sub(qpos, qpos)
   return idx, called, shown

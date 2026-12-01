@@ -91,7 +91,7 @@ and network access to `eutils.ncbi.nlm.nih.gov`.
 
 </details>
 
-## Status (v0.11)
+## Status (v0.12)
 <details> 
 <summary> Click to expand </summary>
 
@@ -933,7 +933,7 @@ from a decoration provider that touches only on-screen rows.
 <summary> Click to expand </summary>
 
 ```
-nvim -l tests/run.lua                        # all 496 specs, headless, no dependencies
+nvim -l tests/run.lua                        # all 523 specs, headless, no dependencies
 nvim -l tests/run.lua detect                 # filter by spec name
 PLASMID_TEST_GROUP=0 nvim -l tests/run.lua   # the whole suite in the continuous layout
 ```
@@ -1163,8 +1163,6 @@ synthetic record covering the rest of the grammar.
 
 ## Roadmap
 
-- **Alignment, further:** a consensus across a set of reads, and placement
-  that takes the quality values a trace carries into account.
 - **Later:** writing edited primers back to SnapGene files, and a piece-table
   store for editing records larger than ~100 kb.
 
