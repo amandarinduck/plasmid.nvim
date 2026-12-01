@@ -240,6 +240,67 @@ function M.find_translated(seq, motif, opts)
   return hits
 end
 
+-- Qualifiers a feature is worth finding by, besides its label and type.
+local NAMED_BY = { "gene", "product", "locus_tag", "standard_name", "protein_id", "note", "bound_moiety" }
+
+--- Find features whose name, type or a naming qualifier contains `text`
+--- (case-insensitively). A feature is one hit however many parts it has: the
+--- hit spans from its first base to its last, and a feature crossing the
+--- origin gets stop < start, which is what the view already draws wrapped.
+---@return table[] hits sorted by start: { start, stop, strand, feature, label, why }
+function M.find_features(rec, text)
+  local needle = (text or ""):gsub("^%s+", ""):gsub("%s+$", ""):lower()
+  if needle == "" then return nil, "empty feature name" end
+  local L = rec:len()
+  local hits = {}
+  for _, f in ipairs(rec.features) do
+    local why
+    local label = f:label()
+    if label and label:lower():find(needle, 1, true) then why = "name"
+    elseif f.type and f.type:lower():find(needle, 1, true) then why = "type" end
+    if not why then
+      for _, q in ipairs(NAMED_BY) do
+        local v = f:get(q)
+        if v and tostring(v):lower():find(needle, 1, true) then why = q break end
+      end
+    end
+    if why and f.loc then
+      local ext = rec:extents(f)
+      if #ext > 0 then
+        local start, stop
+        if #ext == 1 then
+          start, stop = ext[1][1], ext[1][2]
+        else
+          -- a feature written across the origin has one extent starting at 1
+          -- and another ending at the last base; anything else is a join and
+          -- spans from its first base to its last
+          local head, tail
+          for _, e in ipairs(ext) do
+            if e[1] == 1 then head = e end
+            if e[2] == L then tail = e end
+          end
+          if head and tail and head ~= tail then
+            start, stop = tail[1], head[2]
+          else
+            start, stop = ext[1][1], ext[#ext][2]
+            for _, e in ipairs(ext) do
+              start = math.min(start, e[1])
+              stop = math.max(stop, e[2])
+            end
+          end
+        end
+        hits[#hits + 1] = { start = start, stop = stop, strand = f.strand == -1 and -1 or 1,
+          feature = f, label = label ~= "" and label or f.type, why = why }
+      end
+    end
+  end
+  table.sort(hits, function(a, b)
+    if a.start ~= b.start then return a.start < b.start end
+    return math.abs(a.feature.id or 0) < math.abs(b.feature.id or 0)
+  end)
+  return hits
+end
+
 --- Search a record: dispatches on motif kind. Returns hits, kind or nil, err.
 function M.find(rec, text, mismatches)
   local motif, kind = M.parse_motif(text, rec:is_protein())

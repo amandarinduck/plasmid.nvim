@@ -26,7 +26,9 @@ local function hit_text(rec, S, i)
   local h = S.hits[i]
   local strand = h.strand == -1 and "−" or "+"
   local mm = (h.mismatches or 0) > 0 and (", %d mismatch%s"):format(h.mismatches, h.mismatches == 1 and "" or "es") or ""
-  return ("%s %d/%d  %d..%d (%s%s)"):format(S.motif, i, #S.hits, h.start, h.stop, strand, mm)
+  -- a feature hit names itself; a motif hit has only the motif to go on
+  local what = h.feature and ("%s %s"):format(h.feature.type, h.label) or S.motif
+  return ("%s %d/%d  %d..%d (%s%s)"):format(what, i, #S.hits, h.start, h.stop, strand, mm)
 end
 
 -- Index of the next hit from bp in direction dir (wrapping around).
@@ -124,6 +126,15 @@ function M.refresh(buf)
   local st = buffer().get(buf)
   local S = st and st.search
   if not S then return end
+  if S.kind == "feature" then
+    local hits = search.find_features(buffer().record(st), S.text)
+    if hits then
+      S.hits = hits
+      S.wrapped, S.maxlen = index(hits)
+      if S.idx and S.idx > #hits then S.idx = #hits > 0 and #hits or nil end
+    end
+    return
+  end
   local fresh = compute(buffer().record(st), S.text, S.k)
   if fresh then fresh.dir = S.dir; st.search = fresh end
 end
@@ -132,17 +143,70 @@ end
 function M.describe(st)
   local S = st and st.search
   if not S then return nil end
-  if #S.hits == 0 then return ("/%s: none"):format(S.motif) end
-  if not S.idx then return ("/%s: %d"):format(S.motif, #S.hits) end
-  return ("/%s %d/%d"):format(S.motif, S.idx, #S.hits)
+  local pre = S.kind == "feature" and "/f " or "/"
+  if #S.hits == 0 then return ("%s%s: none"):format(pre, S.motif) end
+  if not S.idx then return ("%s%s: %d"):format(pre, S.motif, #S.hits) end
+  return ("%s%s %d/%d"):format(pre, S.motif, S.idx, #S.hits)
 end
 
 --- The / and ? prompt. Input "MOTIF", "MOTIF 1" (mismatches) or "aa:MOTIF".
+--- Search for features by name, type or a naming qualifier. The hits are the
+--- features themselves, so n and N walk them and the view highlights each the
+--- way it highlights a motif.
+function M.run_features(buf, text, dir)
+  local st = buffer().get(buf)
+  if not st then return end
+  local rec = buffer().record(st)
+  local hits, err = search.find_features(rec, text)
+  if not hits then return notify(err, vim.log.levels.ERROR) end
+  local wrapped, maxlen = index(hits)
+  local S = { text = text, motif = text, kind = "feature", k = 0, hits = hits,
+    wrapped = wrapped, maxlen = maxlen, idx = nil, dir = dir or 1 }
+  st.search = S
+  if #hits == 0 then
+    buffer().render(buf)
+    return notify(("no feature matching %q"):format(text), vim.log.levels.WARN)
+  end
+  local win = vim.fn.bufwinid(buf)
+  local bp = win ~= -1 and (buffer().cursor_info(win)) or 1
+  go(buf, S, nearest(S, bp or 1, S.dir, false))
+  -- several features often share a name (a gene and its CDS, say), so say
+  -- what each one is rather than printing the same word three times
+  local names = {}
+  for i = 1, math.min(#hits, 3) do
+    local h = hits[i]
+    names[#names + 1] = h.label == h.feature.type and h.label or ("%s %s"):format(h.feature.type, h.label)
+  end
+  notify(("%s: %d feature%s (%s%s)"):format(text, #hits, #hits == 1 and "" or "s",
+    table.concat(names, ", "), #hits > #names and ", …" or ""))
+  return S
+end
+
+--- The kind a search string asks for: "f ..." or "f:..." for a feature, "p"
+--- for an amino-acid motif, "n" for a nucleotide one. A bare string is a
+--- motif, as it always was, so /GAATTC and /aa:MVLSP still mean what they did.
+---@return string kind, string rest
+function M.split_kind(text)
+  local kind, rest = text:match("^%s*([fpnFPN])%s+(.+)$")
+  if not kind then kind, rest = text:match("^%s*([fpnFPN]):%s*(.+)$") end
+  if not kind then return "motif", (text:gsub("^%s+", "")) end
+  return kind:lower(), rest
+end
+
+--- Run a search string, whichever kind it asks for.
+function M.dispatch(buf, text, dir)
+  local kind, rest = M.split_kind(text)
+  if kind == "f" then return M.run_features(buf, rest, dir) end
+  local motif, k = rest:match("^%s*(%S+)%s+(%d+)%s*$")
+  motif = motif or rest:gsub("%s+$", "")
+  if kind == "p" and not motif:match("^[Aa][Aa]:") then motif = "aa:" .. motif end
+  return M.run(buf, motif, tonumber(k) or 0, dir)
+end
+
 function M.prompt(buf, dir)
   vim.ui.input({ prompt = dir > 0 and "/" or "?" }, function(text)
     if not text or text:match("^%s*$") then return end
-    local motif, k = text:match("^%s*(%S+)%s+(%d+)%s*$")
-    M.run(buf, motif or text, tonumber(k) or 0, dir)
+    M.dispatch(buf, text, dir)
   end)
 end
 

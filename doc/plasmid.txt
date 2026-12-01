@@ -233,7 +233,10 @@ are hidden (`orfs.hide_annotated`). ORFs are drawn with their translation;
 8. FEATURE DETECTION                                          *plasmid-detect*
 
 |:DnaDetect| searches the record for known elements and draws matches as
-proposals (italic, |hl-PlasmidProposed|). Nothing is added until you accept:
+proposals (italic, |hl-PlasmidProposed|). When there is something to take,
+:DnaDetect offers to accept all of it at once; answering no leaves every
+proposal where it is. Set `detect.prompt_accept = false` never to be asked.
+Nothing is added until you accept:
 
   ga / :DnaDetectAccept           accept the proposal under the cursor
   :DnaDetectAccept!               accept every full-length proposal
@@ -304,6 +307,17 @@ across the origin. Hits are highlighted on the strand they lie on (bottom-
 strand hits on the complement row), marked outside the backbone on the
 circular map, and counted in the winbar ("/GGTCTC 2/25"). They are searched
 again after every edit and undo.
+
+A first letter picks the kind, typed at the prompt: >
+    /n GAATTC        nucleotides (the default for a bare motif)
+    /p NALIVILGTV    amino acids, in the six-frame translation
+    /f tet           features, by name, type or naming qualifier
+<Each matching feature is a hit, so n and N walk them, gn selects one, and
+the winbar reads "/f tet 3/7".
+
+:DnaFindFeature {text}                                     *:DnaFindFeature*
+:DnaFindFeature! {text}         Find features by name, type or qualifier;
+                                ! searches backwards.
 
 :DnaFind {motif} [mismatches]                                     *:DnaFind*
 :DnaFind! {motif} [mismatches]  Search; ! searches backwards.
@@ -428,6 +442,16 @@ either come back with their tails intact.
 
 :DnaPrimerAdd {sequence} [name]                               *:DnaPrimerAdd*
 :DnaPrimerAdd [fwd|rev] [name]  From the selection (fwd = top strand).
+:DnaPrimerFlip [name]                                       *:DnaPrimerFlip*
+                                Replace a primer with its reverse
+                                complement: the oligo for the other strand.
+                                Without a name, the primer under the cursor.
+                                It is bound again rather than simply turned
+                                over, so where it lands is the search's
+                                answer. A primer carrying a 5' tail is
+                                refused: reverse-complementing it would put
+                                the tail at the 3' end, where it cannot
+                                prime.
                                 With several binding sites, pick one or all.
 
 Melting temperature ~                                             *plasmid-tm*

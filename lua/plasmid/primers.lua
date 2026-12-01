@@ -103,6 +103,58 @@ function M.add_sequence(buf, seq, name)
   end)
 end
 
+--- :DnaPrimerFlip [name]: replace a primer with its reverse complement.
+--- An oligo written for the wrong strand is the same molecule read the other
+--- way round, so this rewrites the stored sequence and binds it again rather
+--- than moving the feature: where it lands is the search's answer, not an
+--- assumption that it simply turns over on the spot.
+function M.flip(buf, name)
+  local st = buffer().get(buf)
+  if not st then return end
+  local rec = buffer().record(st)
+  local list = M.list(rec)
+  if #list == 0 then return notify("no primers in this record", vim.log.levels.WARN) end
+  local target
+  if name and name ~= "" then
+    for _, p in ipairs(list) do if p.name == name then target = p break end end
+    if not target then return notify(("no primer named %s"):format(name), vim.log.levels.ERROR) end
+  else
+    local win = vim.fn.bufwinid(buf)
+    local fid
+    if win ~= -1 then local _; _, fid = buffer().cursor_info(win) end
+    for _, p in ipairs(list) do if fid and p.f.id == fid then target = p break end end
+    if not target then
+      return notify("put the cursor on a primer, or name one: :DnaPrimerFlip {name}", vim.log.levels.WARN)
+    end
+  end
+  -- Reverse-complementing an oligo moves its 5' end to its 3' end, so a
+  -- primer carrying an overhang comes back with the overhang where the
+  -- polymerase extends from. That is not a primer, and binding it would
+  -- report whatever its tail happened to match: refuse instead.
+  if #target.tail > 0 then
+    return notify(("%s carries a %d nt 5' tail; reverse-complementing it would put the tail at the 3' end, "
+      .. "where it cannot prime. Flip the part that anneals and add the tail again if that is what you meant.")
+      :format(target.name, #target.tail), vim.log.levels.WARN)
+  end
+  local flipped = P.revcomp(target.seq)
+  local sites = P.bind(rec.seq:tostring(), rec:is_circular(), flipped, cfg().binding)
+  if #sites == 0 then
+    return notify(("%s reverse-complemented does not bind this record (its 3' end would be %s)")
+      :format(target.name, flipped:sub(-10)), vim.log.levels.WARN)
+  end
+  local site = #sites > 1 and M.rank_sites(sites)[1] or sites[1]
+  local f = M.make_feature(rec, site, flipped, target.name)
+  require("plasmid.author").commit(buf, { op = "batch", ops = {
+    { op = "remove", id = target.f.id },
+    { op = "add", feature = f },
+  } }, "flip primer " .. target.name)
+  notify(("%s reverse-complemented: %s -> %s, now %s at %d..%d%s"):format(target.name,
+    target.seq:sub(1, 12) .. (#target.seq > 12 and "…" or ""),
+    flipped:sub(1, 12) .. (#flipped > 12 and "…" or ""),
+    site.strand == 1 and "forward" or "reverse", site.start, site.stop,
+    #sites > 1 and ("; %d sites, this is the strongest"):format(#sites) or ""))
+end
+
 --- From the selection: strand "fwd" (top strand) or "rev" (reverse complement).
 function M.add_selection(buf, strand, name, sel)
   local st = buffer().get(buf)

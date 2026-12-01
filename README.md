@@ -108,6 +108,7 @@ and network access to `eutils.ncbi.nlm.nih.gov`.
 | Selection | `af`/`if` text objects (`if` = spliced, strand-aware residues); yank the top or bottom strand in either direction |
 | Codon highlight | cursor on an amino acid highlights its codon on both strands (also across line breaks, introns and the origin) |
 | Feature authoring | add (`ga`), edit (`gE`, GenBank syntax), delete, undo/redo, personal feature library |
+| Search by kind | `/n` nucleotides, `/p` amino acids in the six-frame translation, `/f` features by name, type or qualifier |
 | ORFs | six-frame ORF overlay (`go`), any NCBI genetic code, across the origin; promote an ORF to a CDS |
 | Feature detection | `:DnaDetect` against imported databases (e.g. pLannotate's SnapGene-derived set) and your library; review and accept proposals |
 | Sequence editing | insert, delete, replace, reverse-complement, rotate the origin; Vim-style keys, commands, `:DnaEdit` plain-text editing; features follow their bases; impact report with frameshift/stop detection; `/translation` kept current; one undo step per edit |
@@ -125,6 +126,7 @@ and network access to `eutils.ncbi.nlm.nih.gov`.
 | Large records | a bacterial genome opens in about a second: above `linear.window.threshold` the view lays out only the rows a window is showing, and `:DnaOverview` draws the whole record one row per span, with a jump into the sequence |
 | Alignment | `:DnaAlign` places a query on the record (either strand, across the origin), `:DnaAlignReads` places a whole run of reads, `:DnaCompare` compares two molecules and ignores a different origin; differences are listed with the feature, codon and effect, and can be written on as `variation` features |
 | Mouse | drag to select a region, double click to select a feature, Ctrl-click two primers to select the product they make |
+| Primer direction | `:DnaPrimerFlip` replaces a primer with its reverse complement and binds it again; a tailed primer is refused, since the overhang would end up at the 3' end |
 | NCBI fetch | `:DnaFetch` by accession (nucleotide or protein, optional sub-range and strand), `:DnaSearch` with a picker, `:DnaGene` for a gene region by symbol, `gF` follows a feature's protein/gene links; local cache, size guard, NCBI rate limits honoured |
 
 ### Formats in detail
@@ -352,8 +354,13 @@ they stand for (`R` matches A or G). A sequence letter matches only if every
 base it could be is allowed, so an `N` in the sequence matches only `N`. Both
 strands are searched, palindromic sites are reported once, and circular records
 are searched across the origin. Add a number for mismatches: `GGTCTC 1`.
-Prefix `aa:` to search amino acids in the six-frame translation (`aa:MSIQHF`)
-or just type the motif in a protein record. `n`/`N` step through the hits
+A first letter picks what you are searching for, so the three kinds read the
+way you type them: `/n GAATTC` searches nucleotides, `/p NALIVILGTV` searches
+amino acids in the six-frame translation, and `/f tet` searches **features**
+by name, type or qualifier — each matching feature becomes a hit, so `n`/`N`
+walk the features and `gn` selects one. A bare motif is a nucleotide search as
+before, `aa:` still forces amino acids, and in a protein record a plain motif
+is already amino acids. `n`/`N` step through the hits
 (counts work), `gn` selects the current hit for `gy`, `c`, `:DnaEdit`, ….
 Hits are highlighted on the strand they are on and marked on the circular map.
 They are recomputed after every edit. `:DnaFind {motif} [mismatches]` does the
@@ -736,7 +743,9 @@ require("plasmid").setup({
                -- above `threshold` residues the map is a density atlas, not one arc per feature
                atlas = { enabled = "auto", threshold = 500000, landmarks = 12 } },
   orfs = { min_aa = 75, starts = "atg", table = nil, hide_annotated = true },
-  detect = { min_identity = 0.95, min_coverage = 0.95, fragments = true,
+  -- detection offers to accept everything it proposed; false never asks
+  detect = { prompt_accept = true,
+             min_identity = 0.95, min_coverage = 0.95, fragments = true,
              min_fragment_coverage = 0.5, min_fragment_length = 50, nested_same_type = false },
   yank_clipboard = true,          -- also copy plain yanks to the system clipboard; "auto" | false
   edit = { cut_policy = "truncate", update_translations = true },  -- "flag" | "refuse"
@@ -827,7 +836,7 @@ from a decoration provider that touches only on-screen rows.
 <summary> Click to expand </summary>
 
 ```
-nvim -l tests/run.lua                        # all 460 specs, headless, no dependencies
+nvim -l tests/run.lua                        # all 473 specs, headless, no dependencies
 nvim -l tests/run.lua detect                 # filter by spec name
 PLASMID_TEST_GROUP=0 nvim -l tests/run.lua   # the whole suite in the continuous layout
 ```

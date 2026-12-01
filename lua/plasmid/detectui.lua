@@ -86,7 +86,32 @@ function M.run(buf, names, opts)
   for _, f in ipairs(rec.overlays or {}) do if f.detected then shown = shown + 1 end end
   util.notify(("plasmid: %d proposed feature%s (%d already annotated) from %s in %.1fs; ga accepts, gO lists")
     :format(shown, shown == 1 and "" or "s", #hits - shown, table.concat(used, ", "), (vim.uv.hrtime() - t0) / 1e9))
+  -- an offer is only worth making to someone who can answer it: a headless
+  -- run (nvim -l, a spec, a script) has no UI and would hang on the prompt
+  if shown > 0 and o.prompt_accept ~= false and #vim.api.nvim_list_uis() > 0 then
+    M.ask_accept_all(buf, shown)
+  end
   return hits
+end
+
+--- Offer to take the lot. Detection usually either looks right or does not,
+--- and when it looks right the next thing a reader wants is all of it
+--- annotated; the proposals stay for ga and :DnaDetectReview either way.
+function M.ask_accept_all(buf, n)
+  local full, frag = 0, 0
+  local st = buffer().get(buf)
+  for _, f in ipairs(buffer().record(st).overlays or {}) do
+    if f.detected then
+      if f.detected.fragment then frag = frag + 1 else full = full + 1 end
+    end
+  end
+  if full == 0 then return end
+  local prompt = frag > 0
+    and ("accept all %d full-length features? (%d fragments stay proposed)"):format(full, frag)
+    or ("accept all %d detected features?"):format(full)
+  vim.ui.select({ "yes", "no" }, { prompt = prompt }, function(choice)
+    if choice == "yes" then M.accept_all(buf, false) end
+  end)
 end
 
 function M.clear(buf)

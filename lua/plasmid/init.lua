@@ -361,6 +361,17 @@ local function register_commands()
     end
     pr.add_sequence(buf, first, a.fargs[2])
   end, { nargs = "*", range = true, desc = "Add a primer: {sequence} [name], or [fwd|rev] [name] from the selection" })
+  cmd("DnaPrimerFlip", function(a)
+    local buf = cur()
+    if buf then require("plasmid.primers").flip(buf, a.args) end
+  end, { nargs = "?", complete = function()
+    local buf = cur()
+    if not buf then return {} end
+    local out = {}
+    for _, p in ipairs(require("plasmid.primers").list(require("plasmid.buffer").record(
+      require("plasmid.buffer").get(buf)))) do out[#out + 1] = p.name end
+    return out
+  end, desc = "Replace a primer with its reverse complement" })
   cmd("DnaPrimerDesign", function(a)
     local buf = cur()
     if not buf then return end
@@ -515,8 +526,16 @@ local function register_commands()
     if not buf then return end
     local su = require("plasmid.searchui")
     if a.fargs[1] == nil or a.fargs[1] == "off" then return su.clear(buf) end
-    su.run(buf, a.fargs[1], tonumber(a.fargs[2]) or 0, a.bang and -1 or 1)
-  end, { nargs = "*", bang = true, desc = "Find a motif (IUPAC; aa:MOTIF for amino acids) [mismatches]; off clears; ! searches backward" })
+    su.dispatch(buf, a.args, a.bang and -1 or 1)
+  end, { nargs = "*", bang = true,
+    desc = "Find a motif (IUPAC; aa:MOTIF or p: for amino acids, f: for a feature, n: for nucleotides) [mismatches]; off clears; ! searches backward" })
+  cmd("DnaFindFeature", function(a)
+    local buf = cur()
+    if not buf then return end
+    local su = require("plasmid.searchui")
+    if a.args == "" then return su.clear(buf) end
+    su.run_features(buf, a.args, a.bang and -1 or 1)
+  end, { nargs = "*", bang = true, desc = "Find features by name, type or qualifier; ! searches backward" })
   cmd("DnaEditReport", function()
     local buf = cur()
     if buf then se().show_report(buf) end

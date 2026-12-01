@@ -138,6 +138,9 @@ M.defaults = {
     min_fragment_coverage = 0.5,
     min_fragment_length = 50,
     nested_same_type = false, -- hide hits inside a better hit of the same type
+    -- :DnaDetect offers to accept everything it proposed. false never asks,
+    -- and the proposals wait for ga, :DnaDetectAccept or :DnaDetectReview.
+    prompt_accept = true,
   },
   featuredb_dir = nil,        -- nil = stdpath('data')/plasmid/featuredb
   -- Personal feature library (GenBank, one record per feature); nil = stdpath('data')/plasmid/library.gb
