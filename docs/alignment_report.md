@@ -171,8 +171,11 @@ and far smaller.
   other band well; unrelated sequences above `max_cells` are declined with a
   message rather than aligned badly. Lower `max_cells` only if you are willing
   to pay the memory in the table above.
-* **Reads are placed, not assembled.** Each read is aligned independently;
-  there is no consensus, no quality handling and no trace reading (`.ab1`).
+* **Reads are placed, not assembled.** Each read is aligned independently.
+  (As of v0.12 that is still true of the alignment itself, but a consensus
+  across placed reads, phred-aware trimming and `.ab1` reading were added on
+  top of it: see `docs/consensus_report.md` and `docs/traces_report.md`. Each
+  read is still placed on the reference alone, never against another read.)
 * **A difference list is one description among several.** Where mutations
   cluster, an equally scoring alternative exists; at 5 % error about one
   difference in twelve is described differently from the mutation that caused

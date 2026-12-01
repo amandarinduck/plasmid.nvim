@@ -869,11 +869,12 @@ proteins, with `align.gap_open` charged once per gap plus `align.gap_extend`
 per base. Pairs within `align.max_cells` are aligned over the full matrix;
 larger ones inside a band around the diagonals that shared 11-mers vote for,
 which needs the two sequences to be versions of each other — unrelated long
-sequences are declined rather than aligned badly. There is no multiple
-alignment and no consensus. Sanger traces are read
-and drawn: see |plasmid-sanger|.
-alignment: the consensus is built from independent pairwise placements, and
-indels are reported where the aligner put them rather than left-normalised.
+sequences are declined rather than aligned badly. Sanger traces are read and
+drawn: see |plasmid-sanger|. There is no multiple alignment: a consensus
+across reads (|plasmid-consensus|) is built from independent pairwise
+placements on the reference rather than from aligning the reads with each
+other, and indels are reported where the aligner put them rather than
+left-normalised.
 
 The engine agrees with Biopython's PairwiseAligner on all 1,097 cases of the
 committed corpus; see docs/alignment_report.md. The consensus agrees with an

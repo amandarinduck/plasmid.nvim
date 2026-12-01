@@ -1132,12 +1132,17 @@ synthetic record covering the rest of the grammar.
 - The overview's picture saturates on a dense genome: at 200 kb a row nearly
   every cell has features on both strands, so what you read is where the
   coding stops. The per-strand counts and the names carry the detail.
-- Alignment is pairwise: there is no multiple alignment, no consensus from a
-  set of reads, and no trace (`.ab1`) reading. Above `align.max_cells` (4e6)
-  the engine aligns inside a seeded band, which needs the two sequences to
-  share 11-mers; unrelated long sequences are declined rather than aligned
-  badly. Where differences cluster, the list is one description among several
-  of equal score.
+- Alignment is pairwise. A consensus across reads is built from each read
+  placed on the reference separately (`:DnaConsensus`), not from a multiple
+  alignment of the reads with each other, so reads are never aligned to one
+  another and an indel can place a base or two differently in two reads of the
+  same molecule. Above `align.max_cells` (4e6) the engine aligns inside a
+  seeded band, which needs the two sequences to share 11-mers; unrelated long
+  sequences are declined rather than aligned badly. Where differences cluster,
+  the list is one description among several of equal score.
+- Traces are read, not written: a `.ab1` opens read-only and `:w` is refused.
+  The chromatogram needs the peak positions the basecaller stored, so a file
+  without them shows the calls and no trace.
 - Assembly enumerates orderings. With many interchangeable ends (a one-enzyme
   digest of several fragments) only the first `cloning.max_solutions` (50)
   orderings are reported, and exhaustive enumeration is practical to about 8
