@@ -1,0 +1,12 @@
+# The consensus across a run of reads: six capillary reads off pUC19 with a
+# .qual sidecar, one real change the reads agree on, one bad base call in a
+# single read, and the stretches the run never reached.
+# Regenerate the reads with tests/tools/make_sanger_demo.lua first, then run
+# from the repo root:
+#   python tests/tools/tui_capture.py tests/fixtures/ncbi/L09137.gb \
+#     docs/screenshots/consensus --script tests/tools/consensus_shots.txt \
+#     --rows 46 --cols 150 --pre "set laststatus=0"
+# Each shot ends by opening and aborting a command line, which clears it.
+_run|:DnaConsensus tests/fixtures/sanger_demo/clone7.fa\r<wait>
+consensus|:\e<wait>
+goto|]d]d\r<wait>:\e<wait>

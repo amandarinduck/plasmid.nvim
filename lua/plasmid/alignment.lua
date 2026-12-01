@@ -11,6 +11,7 @@
 -- codon and the amino acid it becomes.
 local A = require("plasmid.bio.align")
 local V = require("plasmid.bio.variant")
+local Q = require("plasmid.bio.quality")
 local alphabet = require("plasmid.model.alphabet")
 
 local M = {}
@@ -38,8 +39,10 @@ M.STRANDS = { auto = true, plus = true, minus = true }
 --- key=value options understood by the alignment commands.
 local OPTION_KEYS = {
   mode = true, strand = true, name = true, min_identity = true,
-  min_coverage = true, width = true,
+  min_coverage = true, width = true, trim = true,
 }
+
+M.TRIMS = { mott = true, window = true, none = true }
 
 --- Split `fargs` into key=value options and the rest. Returns opts, rest or
 --- nil plus the message for an option that is not understood.
@@ -50,7 +53,8 @@ function M.parse_args(fargs)
     if k and OPTION_KEYS[k] then
       o[k] = v
     elseif k then
-      return nil, nil, ("no such option: %s= (mode, strand, name, min_identity, min_coverage, width)"):format(k)
+      return nil, nil,
+        ("no such option: %s= (mode, strand, name, min_identity, min_coverage, width, trim)"):format(k)
     else
       rest[#rest + 1] = a
     end
@@ -63,6 +67,10 @@ function M.parse_args(fargs)
   o.strand = o.strand or "auto"
   if not M.STRANDS[o.strand] then
     return nil, nil, ("strand must be auto, plus or minus, not %q"):format(o.strand)
+  end
+  o.trim = o.trim or (require("plasmid.config").options.quality or {}).method or "mott"
+  if not M.TRIMS[o.trim] then
+    return nil, nil, ("trim must be mott, window or none, not %q"):format(o.trim)
   end
   for _, k in ipairs({ "min_identity", "min_coverage", "width" }) do
     if o[k] then
@@ -97,7 +105,16 @@ function M.resolve_query(buf, arg, rec)
     return { name = ("%s_%d-%d"):format(srec.name, sel.start, sel.stop), seq = seq }
   end
   local p, err = require("plasmid.clone").resolve(buf, arg)
-  if p then return { name = p.name, seq = p.rec.seq:tostring(), rec = p.rec } end
+  if p then
+    local q = { name = p.name, seq = p.rec.seq:tostring(), rec = p.rec }
+    -- a read named by its file may have its scores in a .qual beside it
+    if not Q.of(p.rec) and vim.fn.filereadable(vim.fn.expand(arg)) == 1 then
+      local by_name = Q.sidecar(vim.fn.expand(arg))
+      local s = by_name and (by_name[p.rec.name] or by_name[p.rec.id or ""])
+      if s and #s == p.rec.seq:len() then q.quality = s end
+    end
+    return q
+  end
   -- residues typed on the command line
   local s = arg:gsub("%s+", "")
   local protein = rec and rec:is_protein()
@@ -187,6 +204,77 @@ function M.differences(rec, aln)
     return ds
   end
   return A.differences(ref, aln.query_seq, aln)
+end
+
+---------------------------------------------------------------------------
+-- Quality
+---------------------------------------------------------------------------
+
+--- The phred scores that belong to a query, or nil. A read resolved from a
+--- file carries its record, and the record carries `rec.quality` if whatever
+--- read it had scores to give (the ABIF reader does; FASTA does not).
+--- Scores that do not line up with the residues one for one are refused:
+--- a quality array silently off by a base is worse than none.
+function M.quality_of(q)
+  if not q then return nil end
+  if type(q.quality) == "table" and #q.quality > 0 then return q.quality end
+  return Q.of(q.rec)
+end
+
+--- Trim a query before it is placed. Returns the residues to align, their
+--- scores, and the trim record (which carries both extents, so the caller can
+--- report what was cut as well as what was kept).
+function M.prepare_query(seq, scores, o)
+  local clean = seq:upper():gsub("[^%a%*]", "")
+  if scores and #scores ~= #clean then scores = nil end
+  local t = Q.trim(scores, { method = o and o.trim or "none", length = #clean })
+  local from, to = t.from, t.to
+  if t.empty or not scores then from, to = 1, #clean end
+  local kept = clean:sub(from, to)
+  local qkept
+  if scores then
+    qkept = {}
+    for i = from, to do qkept[#qkept + 1] = scores[i] end
+  end
+  return kept, qkept, t, clean
+end
+
+--- The scores in the orientation the query was aligned in. A minus-strand
+--- placement aligns the reverse complement, so its scores run backwards too.
+function M.oriented_quality(aln, scores)
+  if not scores or aln.strand ~= -1 then return scores end
+  local out = {}
+  for i = #scores, 1, -1 do out[#out + 1] = scores[i] end
+  return out
+end
+
+--- Where the whole read would reach, trimmed ends included. The trimmed part
+--- is not aligned -- that is the point of trimming it -- so this is an
+--- extrapolation along the reference, and it is reported as the read's full
+--- extent beside the placed one rather than used for anything.
+--- Returns from, to (wrapped on a circular record, clamped on a linear one),
+--- and the number of residues hanging off each side.
+function M.full_extent(rec, aln, t)
+  local L = rec:len()
+  local left_trim = aln.strand == -1 and (t and t.dropped_stop or 0) or (t and t.dropped_start or 0)
+  local right_trim = aln.strand == -1 and (t and t.dropped_start or 0) or (t and t.dropped_stop or 0)
+  local left = left_trim + (aln.query_start - 1)
+  local right = right_trim + (#(aln.query_seq or "") - aln.query_stop)
+  local a = (aln.ref_start_abs or aln.ref_start) - left
+  local z = (aln.ref_stop_abs or aln.ref_stop) + right
+  if rec:is_circular() then
+    a, z = (a - 1) % L + 1, (z - 1) % L + 1
+  else
+    a, z = math.max(1, a), math.min(L, z)
+  end
+  return a, z, left, right
+end
+
+--- "Q34" or "Q8 low". The suffix a difference line carries so a reader can
+--- see at once whether the base behind it was called well.
+function M.quality_tag(d)
+  if d.qual == nil then return nil end
+  return ("Q%d%s"):format(d.qual, d.weak and " low" or "")
 end
 
 ---------------------------------------------------------------------------
@@ -425,13 +513,29 @@ function M.difference_lines(ctx, first_line)
     return lines, hl, index, nil
   end
   local w = #tostring(#ctx.diffs)
+  local weak = 0
   for i, d in ipairs(ctx.diffs) do
-    local row = put(("  %s  %s"):format(rpad(tostring(i), w), V.describe(d, ctx.unit)))
+    local tag = M.quality_tag(d)
+    local row = put(("  %s  %s%s"):format(rpad(tostring(i), w), V.describe(d, ctx.unit),
+      tag and ("  [" .. tag .. "]") or ""))
     index[row] = i
-    local group = d.effect == "nonsense" and "PlasmidAlignNonsense"
+    -- A difference under a low score is a weaker claim than the same change
+    -- in clean sequence, and it reads as one: the line is dimmed whatever it
+    -- would do to the protein, because the first question is whether the base
+    -- is there at all.
+    local group = d.weak and "PlasmidAlignLowQual"
+      or d.effect == "nonsense" and "PlasmidAlignNonsense"
       or (d.effect == "missense" or d.kind ~= "sub") and "PlasmidAlignMissense"
       or d.effect == "silent" and "PlasmidAlignSilent" or nil
     if group then hl[#hl + 1] = { row - 1, 2, #lines[#lines], group } end
+    if d.weak then weak = weak + 1 end
+  end
+  if weak > 0 then
+    put("")
+    put(("  %d of %d %s %s under Q%d, where the read is not to be trusted without looking at the trace")
+      :format(weak, #ctx.diffs, #ctx.diffs == 1 and "difference" or "differences",
+        weak == 1 and "is" or "are",
+        (require("plasmid.config").options.quality or {}).good or 20))
   end
   local text, counts = M.summary(ctx.diffs, entries)
   put("")
@@ -460,6 +564,19 @@ function M.header_lines(ctx, width)
   end
   if aln.banded then bits[#bits + 1] = "banded" end
   local room = math.max(40, (width or vim.o.columns) - 2)
+  -- A trimmed read is placed by its good part, so the view has to say what
+  -- was cut and where the whole read would have reached: a reader who wants
+  -- the ragged end knows where to look for it, and trim=none brings it back.
+  local trim_lines = {}
+  local t = aln.trim
+  if t and t.quality then
+    trim_lines[1] = " " .. Q.describe(t, ctx.unit)
+    if not t.empty and (t.dropped_start + t.dropped_stop) > 0 then
+      local a, z, left, right = M.full_extent(ctx.rec, aln, t)
+      trim_lines[2] = (" the untrimmed read would reach %s %d..%d (%d %s before the placement, %d after); trim=none aligns it")
+        :format(ctx.ref_label, a, z, left, ctx.unit, right)
+    end
+  end
   local row = ""
   for _, bit in ipairs(bits) do
     local joined = row == "" and bit or (row .. " · " .. bit)
@@ -471,6 +588,7 @@ function M.header_lines(ctx, width)
     end
   end
   if row ~= "" then lines[#lines + 1] = " " .. row end
+  for _, l in ipairs(trim_lines) do lines[#lines + 1] = l end
   if aln.strand == -1 then
     lines[#lines + 1] = (" the query is shown reverse-complemented; its coordinates run along that strand")
   end
@@ -804,11 +922,15 @@ function M.align(buf, fargs)
   if not q and #rest > 1 then q, qerr = M.resolve_query(buf, rest[1], rec) end
   if not q then return notify(qerr, vim.log.levels.ERROR) end
   local name = o.name or q.name
-  local aln, why = M.align_query(rec, q.seq, o)
+  local kept, qkept, trim = M.prepare_query(q.seq, M.quality_of(q), o)
+  local aln, why = M.align_query(rec, kept, o)
   if not aln then
     return notify(("%s does not align to %s: %s"):format(name, rec.name, tostring(why)), vim.log.levels.WARN)
   end
+  aln.trim = trim
+  aln.quality = M.oriented_quality(aln, qkept)
   local diffs = M.differences(rec, aln)
+  Q.annotate(diffs, aln.quality)
   V.annotate(rec, diffs)
   local ctx = align_context(buf, rec, aln, diffs, name, #aln.query_seq)
   local b = M.show(ctx)
@@ -893,8 +1015,18 @@ function M.read_files(buf, args, rec)
         missing[#missing + 1] = ("%s (%s)"):format(a, tostring(rerr))
       else
         local base = vim.fn.fnamemodify(p, ":t")
+        -- A capillary facility that sends FASTA sends the scores beside it in
+        -- a Phred .qual file. The sequence readers know nothing about that
+        -- file; quality does, so it is picked up here and only used when it
+        -- lines up with the residues one for one.
+        local scores = Q.sidecar(p)
         for _, r in ipairs(res.records) do
-          reads[#reads + 1] = { name = r.name, seq = r.seq:tostring(), file = base, rec = r }
+          local read = { name = r.name, seq = r.seq:tostring(), file = base, rec = r }
+          if not Q.of(r) and scores then
+            local s = scores[r.name] or scores[r.id or ""]
+            if s and #s == r.seq:len() then read.quality = s end
+          end
+          reads[#reads + 1] = read
         end
       end
     end
@@ -907,8 +1039,11 @@ function M.place_read(rec, read, o)
   local c = cfg()
   local min_id = o.min_identity or c.min_identity or 0.9
   local min_cov = o.min_coverage or c.min_coverage or 0.5
-  local aln, why = M.align_query(rec, read.seq, o)
+  local kept, qkept, trim = M.prepare_query(read.seq, M.quality_of(read), o)
+  local aln, why = M.align_query(rec, kept, o)
   if not aln then return nil, tostring(why) end
+  aln.trim = trim
+  aln.quality = M.oriented_quality(aln, qkept)
   if aln.identity < min_id then
     return nil, ("identity %s is below align.min_identity (%s)"):format(pct(aln.identity), pct(min_id))
   end
@@ -917,20 +1052,28 @@ function M.place_read(rec, read, o)
       :format(pct(aln.query_coverage), pct(min_cov))
   end
   local diffs = M.differences(rec, aln)
+  Q.annotate(diffs, aln.quality)
   V.annotate(rec, diffs)
   return { name = read.name, file = read.file, aln = aln, diffs = diffs, seq = read.seq,
-    length = #aln.query_seq }
+    length = #aln.query_seq, full_length = trim.length, trim = trim, quality = qkept }
 end
 
+--- The read table. `length` is what was placed and `read` what came out of
+--- the machine: a trimmed read is reported by both numbers, never by the
+--- trimmed one alone, so a short placement from a long read is visible as
+--- trimming rather than mistaken for a short read.
 local function read_table_lines(rec, rows, unplaced)
-  local header = { "#", "read", "strand", "from", "to", "length", "identity", "diffs", "coverage" }
+  local header = { "#", "read", "strand", "from", "to", "placed", "of", "mean Q", "identity", "diffs", "coverage" }
   local body = {}
   for i, r in ipairs(rows) do
+    local t = r.trim or {}
     body[i] = { tostring(i), r.name, r.aln.strand == -1 and "−" or "+",
       tostring(r.aln.ref_start), tostring(r.aln.ref_stop), ("%d %s"):format(r.length, rec:unit()),
+      tostring(t.length or r.length),
+      t.quality and ("Q%d"):format(t.mean_kept or t.mean or 0) or "—",
       pct(r.aln.identity), tostring(#r.diffs), pct(r.aln.query_coverage) }
   end
-  local right = { true, false, false, true, true, true, true, true, true }
+  local right = { true, false, false, true, true, true, true, true, true, true, true }
   local w = {}
   for c = 1, #header do
     w[c] = vim.fn.strdisplaywidth(header[c])
@@ -981,12 +1124,27 @@ function M.align_reads(buf, fargs)
   hl[#hl + 1] = { #lines, 0, #tlines[1], "PlasmidHeader" }
   for _, l in ipairs(tlines) do lines[#lines + 1] = l end
   if #rows > 0 then
-    local total = 0
-    for _, r in ipairs(rows) do total = total + #r.diffs end
+    local total, weak, with_q, cut = 0, 0, 0, 0
+    for _, r in ipairs(rows) do
+      total = total + #r.diffs
+      for _, d in ipairs(r.diffs) do if d.weak then weak = weak + 1 end end
+      local t = r.trim
+      if t and t.quality then
+        with_q = with_q + 1
+        cut = cut + t.dropped_start + t.dropped_stop
+      end
+    end
     lines[#lines + 1] = ""
-    lines[#lines + 1] = ("  %d difference%s over %d placed read%s"):format(total, total == 1 and "" or "s",
-      #rows, #rows == 1 and "" or "s")
+    lines[#lines + 1] = ("  %d difference%s over %d placed read%s%s"):format(total, total == 1 and "" or "s",
+      #rows, #rows == 1 and "" or "s",
+      weak > 0 and (", %d of them under Q%d"):format(weak,
+        (require("plasmid.config").options.quality or {}).good or 20) or "")
     hl[#hl + 1] = { #lines - 1, 0, #lines[#lines], "PlasmidHeader" }
+    lines[#lines + 1] = with_q == 0
+      and ("  no read carries quality scores, so nothing was trimmed")
+      or ("  %d of %d read%s carry quality scores; %s trimming cut %d %s in all")
+        :format(with_q, #rows, #rows == 1 and "" or "s", o.trim, cut, rec:unit())
+    hl[#hl + 1] = { #lines - 1, 0, #lines[#lines], "Comment" }
   end
   if #unplaced > 0 then
     lines[#lines + 1] = ""

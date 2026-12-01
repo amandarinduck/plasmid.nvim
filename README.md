@@ -125,6 +125,8 @@ and network access to `eutils.ncbi.nlm.nih.gov`.
 | Assembly-aware primer design | `:DnaPrimerDesign into={part}` adds the homology or Type IIS tails the assembly needs, then amplifies and assembles the chosen pair to check it closes |
 | Large records | a bacterial genome opens in about a second: above `linear.window.threshold` the view lays out only the rows a window is showing, and `:DnaOverview` draws the whole record one row per span, with a jump into the sequence |
 | Alignment | `:DnaAlign` places a query on the record (either strand, across the origin), `:DnaAlignReads` places a whole run of reads, `:DnaCompare` compares two molecules and ignores a different origin; differences are listed with the feature, codon and effect, and can be written on as `variation` features |
+| Sequencing quality | a read with per-base phred scores is trimmed before it is placed (Mott's algorithm, as phred and `abi-trim` run it), both extents are reported, and a difference under Q20 is marked as the weaker claim it is; a read with no scores behaves as it always did |
+| Consensus | `:DnaConsensus` pools a run of reads per reference position: coverage along the record, where the reads disagree with each other, and where they agree and disagree with the record, with each base voting its phred score and both strands counted |
 | Mouse | drag to select a region, double click to select a feature, Ctrl-click two primers to select the product they make |
 | Primer direction | `:DnaPrimerFlip` replaces a primer with its reverse complement and binds it again; a tailed primer is refused, since the overhang would end up at the 3' end |
 | NCBI fetch | `:DnaFetch` by accession (nucleotide or protein, optional sub-range and strand), `:DnaSearch` with a picker, `:DnaGene` for a gene region by symbol, `gF` follows a feature's protein/gene links; local cache, size guard, NCBI rate limits honoured |
@@ -215,6 +217,7 @@ and network access to `eutils.ncbi.nlm.nih.gov`.
 | `:DnaAlign {query} [mode=] [strand=]` · `:DnaAlignReads {file\|glob}…` | align a query · place a run of reads |
 | `:DnaOverview [bases-per-row]` · `:DnaRegion {start}..{stop}` | the whole record on one screen · go to a region and select it |
 | `:DnaCompare {record}` · `:DnaAlignAnnotate` | compare two molecules · write the differences on as features |
+| `:DnaConsensus {file\|glob}…` · `:DnaConsensusWrite {file}` | a consensus across a run of reads · write it as FASTA |
 
 The winbar shows the record, view, base pair under the cursor, the selection,
 the codon under the cursor, and the feature under the cursor. Full reference:
@@ -681,6 +684,38 @@ reads that do not place are listed with the reason. `:DnaCompare` rotates a
 circular molecule into phase before comparing, so a different origin is not
 reported as a difference — the header says what rotation and strand it had to
 apply.
+
+### Quality, and a consensus across a run
+
+A read that carries per-base phred scores is trimmed before it is placed —
+Richard Mott's algorithm by default, which is what phred and Biopython's
+`abi-trim` run, with `quality.cutoff` 0.05 (Q13) and a 20-base minimum. The
+cut is never silent: the view reports what was kept, what was cut and where
+the whole read would have reached, and `trim=none` places the untrimmed read.
+A difference under Q20 is marked `low` and dimmed — it is a reason to look at
+the trace, not a reason to hide the base. A read with no scores is not
+trimmed and behaves exactly as it did before.
+
+`:DnaConsensus reads/*.fa` places a whole run and pools it per reference
+position: how deep the run is along the record, where the reads disagree with
+each other, and where they agree with each other and disagree with the
+record. Each base votes with its phred score, so the `margin` column is a
+log-odds ratio in phred units; strand is counted rather than weighted, and a
+change both strands see reads `confirmed` where one resting on a single read
+reads `single read`. `]d` / `[d` walk the positions that need a decision and
+`<CR>` goes to one in the record, the way the alignment view does.
+`:DnaConsensusWrite out.fa` writes the result, with `N` where no read reached
+— nothing is borrowed from the record to fill a gap.
+
+![consensus across a run of reads](docs/screenshots/consensus_consensus.png)
+
+On simulated reads whose bases are miscalled at exactly the rate their scores
+declare, the consensus called 767 of 803 planted changes and made 18.0 wrong
+calls per 10 kb; without trimming the same reads give 67.1. It agrees with an
+independent implementation on all 7,384 positions of three committed read
+sets, and Mott trims all seven real capillary reads in `tests/fixtures/sanger`
+to exactly the bases `abi-trim` does. docs/consensus_report.md has the
+numbers and what is not modelled.
 
 ### Fetching from NCBI
 

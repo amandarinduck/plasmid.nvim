@@ -768,6 +768,16 @@ are reported in the record's coordinates, with the feature and codon they hit.
                                 Write the last alignment's differences onto
                                 the record as features (`align.annotate_type`,
                                 `variation` by default) in one undo step.
+:DnaConsensus {file|glob} ...                                  *:DnaConsensus*
+                                Place a run of reads and pool them: coverage
+                                along the record, the positions where the
+                                reads disagree with each other, and the
+                                positions where the consensus disagrees with
+                                the record (|plasmid-consensus|).
+:DnaConsensusWrite {file}                                 *:DnaConsensusWrite*
+                                Write the last consensus as FASTA. Stretches
+                                no read reached are N; nothing is borrowed
+                                from the record to fill a gap.
 
 Modes ~
   semi    the query is placed inside the record: the record's end gaps are
@@ -792,6 +802,66 @@ summary. An alignment longer than `align.full_limit` columns shows only
   ga        write the differences onto the record
   q         close
 
+Quality ~                                                   *plasmid-quality*
+A read that carries per-base phred scores — `rec.quality`, an array of one
+integer per base — is treated differently from one that does not, in three
+ways and no others.
+
+  trimming      the unreliable ends are cut off before the read is placed.
+                `quality.method` is `mott` (Richard Mott's algorithm, what
+                phred and Biopython's abi-trim run), `window` (a sliding
+                window) or `none`; `trim=` on any alignment command overrides
+                it for that run. The cut is reported with both extents — what
+                was kept and where the whole read would have reached — so the
+                ragged end is visible and `trim=none` brings it back.
+  the claim     a difference under `quality.good` (Q20) is marked `low` and
+                dimmed in the difference list. It is still shown, with its
+                score: it is a reason to look at the trace, not a reason to
+                hide the base.
+  the vote      in a consensus a base votes with its score (|plasmid-consensus|).
+
+A read with no scores is not trimmed, its differences are not marked, and it
+behaves exactly as it did before any of this existed. Scores that do not line
+up with the residues one for one are refused rather than misapplied. Scores
+reach the plugin from whatever read the file; a FASTA may also be accompanied
+by a Phred `.qual` sidecar (`reads.fa.qual` or `reads.qual`), which the
+alignment commands pick up.
+
+Mott trims all seven real capillary reads in tests/fixtures/sanger to exactly
+the same bases as Biopython's abi-trim; see docs/consensus_report.md.
+
+Consensus ~                                               *plasmid-consensus*
+`:DnaConsensus reads/*.fa` places every read as |:DnaAlignReads| does and
+pools them per reference position. The view shows the coverage along the
+record as a bar per bin (a full block is the deepest bin, `╷` is a bin with a
+hole in it, a blank is a stretch no read reached), then the positions where
+the reads disagree with each other, then the positions where the consensus
+disagrees with the record, then the reads themselves.
+
+  ]d  [d    next / previous position to adjudicate
+  <CR>      go to that base in the record
+  q         close
+
+How a base is called ~
+Each read's base votes with its phred score, capped at `consensus.max_qual`
+and floored at `consensus.min_qual`; a read with no scores votes
+`consensus.assumed_qual` (Q20) per base, and the view says how many reads
+that was done for. The base with the most evidence wins, and `margin` is the
+difference to the runner-up — a log-odds ratio, in phred units, because that
+is what adding phred scores computes. A call needs `consensus.min_score`
+(Q20) to be called confident.
+
+Strand is counted, not weighted: a variant the two strands both see is marked
+`confirmed`, one that only one strand reaches where the other was there to
+have agreed is marked `one strand`, and one resting on a single read is
+marked `single read`. Where coverage is one there is no agreement to measure
+and the view says so; where it is zero there is no consensus at all — the
+sequence carries N and the stretches are listed, never filled in from the
+record.
+
+A deletion is a vote like any other (the reads say there is no base there).
+An insertion is weighed against the reads that span the junction without it.
+
 What is modelled ~
 Scores are `align.match` / `align.mismatch` for nucleotides and BLOSUM62 for
 proteins, with `align.gap_open` charged once per gap plus `align.gap_extend`
@@ -799,10 +869,13 @@ per base. Pairs within `align.max_cells` are aligned over the full matrix;
 larger ones inside a band around the diagonals that shared 11-mers vote for,
 which needs the two sequences to be versions of each other — unrelated long
 sequences are declined rather than aligned badly. There is no multiple
-alignment, no consensus, and no trace (.ab1) reading.
+alignment: the consensus is built from independent pairwise placements, and
+indels are reported where the aligner put them rather than left-normalised.
 
 The engine agrees with Biopython's PairwiseAligner on all 1,097 cases of the
-committed corpus; see docs/alignment_report.md.
+committed corpus; see docs/alignment_report.md. The consensus agrees with an
+independent implementation on all 7,384 positions of three committed read
+sets; see docs/consensus_report.md.
 
 ==============================================================================
 15. LARGE RECORDS                                              *plasmid-large*
@@ -954,6 +1027,7 @@ scrolls if the record needs more rows than the window has.
   gA        Stage the selection, record or fragment as a part
             (|plasmid-cloning|).
   ]d  [d    In the alignment view: next / previous difference
+            In the consensus view: next / previous position to adjudicate
             (|plasmid-align|).
   gm        Whole-record overview (|plasmid-overview|).
 
@@ -1053,6 +1127,9 @@ Alignment ~
 :DnaAlign {query} · :DnaAlignReads {file|glob} ... · :DnaCompare {record}
 :DnaAlignAnnotate               Align, place reads, compare, annotate
                                 (|plasmid-align|).
+:DnaConsensus {file|glob} ... · :DnaConsensusWrite {file}
+                                A consensus across a run of reads
+                                (|plasmid-consensus|).
 
 Cloning ~
 :DnaCloneAdd [name] · :DnaCloneList · :DnaCloneClear   Stage parts.
@@ -1157,6 +1234,12 @@ PlasmidGelLadder PlasmidGelBand PlasmidGelBandStrong PlasmidGelLabel
 PlasmidGelWell
 PlasmidPrimer PlasmidPrimerTail (5' tails) PlasmidPrimerMismatch
 PlasmidPrimerArrow PlasmidPrimerLabel
+PlasmidAlignMatch PlasmidAlignMismatch PlasmidAlignGap PlasmidAlignCoord
+PlasmidAlignSilent PlasmidAlignMissense PlasmidAlignNonsense
+PlasmidAlignLowQual (a difference under a low phred score)
+PlasmidConsensusDepth PlasmidConsensusThin (a bin with a hole in it)
+PlasmidConsensusGap PlasmidConsensusVariant PlasmidConsensusDiscord
+PlasmidConsensusMark (the markers under the coverage profile)
 
 ==============================================================================
 20. FILES AND FIDELITY                                         *plasmid-files*

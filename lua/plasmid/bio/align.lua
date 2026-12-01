@@ -759,9 +759,13 @@ function M.place_differences(ref, query, aln)
 end
 
 --- Differences of an aligned query from the reference, in reference
---- coordinates: { kind = "sub"|"ins"|"del", pos, ref, query, len }.
+--- coordinates: { kind = "sub"|"ins"|"del", pos, qpos, ref, query, len }.
 --- `pos` is the first reference base involved; for an insertion it is the base
---- the inserted sequence follows.
+--- the inserted sequence follows. `qpos` is the matching index in the query
+--- as it was aligned, which is what a per-base quality array is indexed by:
+--- the first substituted or inserted base, and for a deletion the query base
+--- that follows the gap (the deleted base has no call of its own, so a reader
+--- of `qpos` has to look at qpos - 1 and qpos, the two that flank it).
 function M.differences(ref, query, aln)
   local out = {}
   local i, j = aln.ref_start, aln.query_start
@@ -775,7 +779,7 @@ function M.differences(ref, query, aln)
             run.ref, run.query = run.ref .. a, run.query .. b
             run.len = run.len + 1
           else
-            run = { kind = "sub", pos = i + k, ref = a, query = b, len = 1 }
+            run = { kind = "sub", pos = i + k, qpos = j + k, ref = a, query = b, len = 1 }
             out[#out + 1] = run
           end
         else
@@ -784,10 +788,12 @@ function M.differences(ref, query, aln)
       end
       i, j = i + op.n, j + op.n
     elseif op.op == "D" then
-      out[#out + 1] = { kind = "del", pos = i, ref = ref:sub(i, i + op.n - 1), query = "", len = op.n }
+      out[#out + 1] = { kind = "del", pos = i, qpos = j, ref = ref:sub(i, i + op.n - 1),
+        query = "", len = op.n }
       i = i + op.n
     else
-      out[#out + 1] = { kind = "ins", pos = i - 1, ref = "", query = query:sub(j, j + op.n - 1), len = op.n }
+      out[#out + 1] = { kind = "ins", pos = i - 1, qpos = j, ref = "",
+        query = query:sub(j, j + op.n - 1), len = op.n }
       j = j + op.n
     end
   end
