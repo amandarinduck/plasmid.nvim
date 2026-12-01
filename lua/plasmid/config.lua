@@ -245,6 +245,35 @@ M.defaults = {
       click = "<LeftMouse>",  -- go to the region under the mouse
     },
   },
+  -- Phred quality on a read: trimming its unreliable ends, saying which
+  -- differences rest on a well-called base, and weighing a base's vote in a
+  -- consensus. A read with no scores is not trimmed and nothing below
+  -- changes how it behaves.
+  quality = {
+    method = "mott",          -- "mott" (phred's own, what abi-trim implements) | "window" | "none"
+    cutoff = 0.05,            -- mott: the error probability to trim at (Q13), phred's default
+    min_length = 20,          -- mott: reads this short or shorter are left alone
+    window = 10,              -- window: bases per sliding window
+    window_min_qual = 20,     -- window: mean phred a window has to reach
+    good = 20,                -- at or above this a base is a strong claim (1 error in 100)
+    assumed = 20,             -- what a base with no score votes in a consensus
+  },
+  -- Consensus across a run of reads (:DnaConsensus)
+  consensus = {
+    assumed_qual = 20,        -- a read with no scores votes this per base
+    max_qual = 60,            -- cap on one base's vote, so one read cannot outvote a crowd
+    min_qual = 3,             -- floor on one base's vote
+    min_score = 20,           -- phred margin a call needs before it is called confident
+    min_minor = 2,            -- reads a minority base needs before it counts as a disagreement...
+    minor_qual = 30,          -- ... unless a single read calls it this well
+    bins = 0,                 -- cells in the coverage profile; 0 = fit the window
+    keymaps = {
+      next_diff = "]d",       -- next position to adjudicate
+      prev_diff = "[d",
+      goto_base = "<CR>",     -- go to this position in the record's buffer
+      close = "q",
+    },
+  },
   -- Mouse in a sequence buffer ('mouse' must be enabled in Neovim).
   mouse = {
     enabled = true,

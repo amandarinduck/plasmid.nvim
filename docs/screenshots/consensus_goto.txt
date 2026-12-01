@@ -1,0 +1,46 @@
+ SYNPUC19CV  │  2686 bp circular  │  linear  │  bp 905  │  sel 905..905 (1 bp)                                                                        
+ 241 ATTCGCCATT CAGGCTGCGC AACTGTTGGG AAGGGCGATC GGTGCGGGCC TCTTCGCTAT TACGCCAGCT GGCGAAAGGG GGATGTGCTG CAAGGCGATT AAGTTGGGTA ACGCCAGGGT  360         
+     TAAGCGGTAA GTCCGACGCG TTGACAACCC TTCCCGCTAG CCACGCCCGG AGAAGCGATA ATGCGGTCGA CCGCTTTCCC CCTACACGAC GTTCCGCTAA TTCAACCCAT TGCGGTCCCA              
+                                                                                                                                                      
+ 361 TTTCCCAGTC ACGACGTTGT AAAACGACGG CCAGTGAATT CGAGCTCGGT ACCCGGGGAT CCTCTAGAGT CGACCTGCAG GCATGCAAGC TTGGCGTAAT CATGGTCATA GCTGTTTCCT  480         
+     AAAGGGTCAG TGCTGCAACA TTTTGCTGCC GGTCACTTAA GCTCGAGCCA TGGGCCCCTA GGAGATCTCA GCTGGACGTC CGTACGTTCG AACCGCATTA GTACCAGTAT CGACAAAGGA              
+                                                                                                                                                      
+ 481 GTGTGAAATT GTTATCCGCT CACAATTCCA CACAACATAC GAGCCGGAAG CATAAAGTGT AAAGCCTGGG GTGCCTAATG AGTGAGCTAA CTCACATTAA TTGCGTTGCG CTCACTGCCC  600         
+     CACACTTTAA CAATAGGCGA GTGTTAAGGT GTGTTGTATG CTCGGCCTTC GTATTTCACA TTTCGGACCC CACGGATTAC TCACTCGATT GAGTGTAATT AACGCAACGC GAGTGACGGG              
+                                                                                                                                                      
+ 601 GCTTTCCAGT CGGGAAACCT GTCGTGCCAG CTGCATTAAT GAATCGGCCA ACGCGCGGGG AGAGGCGGTT TGCGTATTGG GCGCTCTTCC GCTTCCTCGC TCACTGACTC GCTGCGCTCG  720         
+     CGAAAGGTCA GCCCTTTGGA CAGCACGGTC GACGTAATTA CTTAGCCGGT TGCGCGCCCC TCTCCGCCAA ACGCATAACC CGCGAGAAGG CGAAGGAGCG AGTGACTGAG CGACGCGAGC              
+                                                                                                                                                      
+ 721 GTCGTTCGGC TGCGGCGAGC GGTATCAGCT CACTCAAAGG CGGTAATACG GTTATCCACA GAATCAGGGG ATAACGCAGG AAAGAACATG TGAGCAAAAG GCCAGCAAAA GGCCAGGAAC  840         
+     CAGCAAGCCG ACGCCGCTCG CCATAGTCGA GTGAGTTTCC GCCATTATGC CAATAGGTGT CTTAGTCCCC TATTGCGTCC TTTCTTGTAC ACTCGTTTTC CGGTCGTTTT CCGGTCCTTG              
+                                                                                                                                                      
+ 841 CGTAAAAAGG CCGCGTTGCT GGCGTTTTTC CATAGGCTCC GCCCCCCTGA CGAGCATCAC AAAAATCGAC GCTCAAGTCA GAGGTGGCGA AACCCGACAG GACTATAAAG ATACCAGGCG  960         
+tests/fixtures/ncbi/L09137.gb [-]                                                                                                   25,76          16%
+ Consensus on SYNPUC19CV (2686 bp circular) — 6 reads                                                                                                 
+ covered 45.0% (1210 of 2686 bp) · mean depth 2.8 where covered · 1 position where the reads disagree · 1 where the consensus differs from SYNPUC19CV 
+                                                                                                                                                      
+ coverage                                                                                                                                             
+                                   ╷▂▄▄▆█████████████████████████▆▄▄╷                     ╷▂▂▂▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄╷                             
+                                         !       ▲                                                                                                    
+                           500                      1000                      1500                      2000                      2500                
+  one cell is 20 bp; a full block is depth 4, ╷ is a bin with a hole in it, a blank is not read                                                       
+  not read: 1..643, 1281..1705, 2279..2686                                                                                                            
+                                                                                                                                                      
+ where the reads disagree with each other (1)                                                                                                         
+  pos  ref  consensus  depth  +/−  reads say  margin  verdict                                                                                         
+  752  A    A              4  2/2  A×3 G×1       Q96  reads disagree                                                                                  
+                                                                                                                                                      
+ where the consensus differs from SYNPUC19CV (1)                                                                                                      
+  pos  ref  consensus  depth  +/−  reads say  margin  verdict                                                                                         
+  905  A    T              4  2/2  T×4          Q187  confirmed                                                                                       
+                                                                                                                                                      
+ reads (6 placed, 0 not)                                                                                                                              
+   1  +  644..1229  586 of 620 bp placed, mean Q28  99.8% identity                                                                                    
+   2  +  659..1223  565 of 600 bp placed, mean Q28  99.6% identity                                                                                    
+   3  −  707..1280  574 of 600 bp placed, mean Q26  99.8% identity                                                                                    
+   4  −  721..1271  551 of 580 bp placed, mean Q27  99.8% identity                                                                                    
+   5  +  1706..2271  566 of 600 bp placed, mean Q28  100.0% identity                                                                                  
+   6  −  1747..2278  532 of 560 bp placed, mean Q26  100.0% identity                                                                                  
+                                                                                                                                                      
+ ]d / [d next / previous position to adjudicate   <CR> go to that base   q close                                                                      
+                                                                                                                                    17,1          All 

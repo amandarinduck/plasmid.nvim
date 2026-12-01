@@ -1,0 +1,63 @@
+{
+ "biopython": "1.85",
+ "cases": {
+  "310": {
+   "file": "310.ab1",
+   "length": 868,
+   "mean_q": 0.0,
+   "mott_start": 1,
+   "mott_stop": 0,
+   "trimmed_length": 0
+  },
+  "3100": {
+   "file": "3100.ab1",
+   "length": 795,
+   "mean_q": 46.82,
+   "mott_start": 19,
+   "mott_stop": 696,
+   "trimmed_length": 678
+  },
+  "3730": {
+   "file": "3730.ab1",
+   "length": 1165,
+   "mean_q": 44.84,
+   "mott_start": 15,
+   "mott_stop": 1089,
+   "trimmed_length": 1075
+  },
+  "A6_1-DB3": {
+   "file": "A6_1-DB3.ab1",
+   "length": 839,
+   "mean_q": 51.96,
+   "mott_start": 18,
+   "mott_stop": 837,
+   "trimmed_length": 820
+  },
+  "empty": {
+   "file": "empty.ab1",
+   "length": 5,
+   "mean_q": 0.0,
+   "mott_start": 1,
+   "mott_stop": 5,
+   "trimmed_length": 5
+  },
+  "no_smpl1": {
+   "file": "no_smpl1.ab1",
+   "length": 164,
+   "mean_q": 20.48,
+   "mott_start": 34,
+   "mott_stop": 162,
+   "trimmed_length": 129
+  },
+  "nonascii_encoding": {
+   "file": "nonascii_encoding.ab1",
+   "length": 1076,
+   "mean_q": 46.63,
+   "mott_start": 14,
+   "mott_stop": 1034,
+   "trimmed_length": 1021
+  }
+ },
+ "note": "mott_start/mott_stop are 1-based inclusive; Biopython's abi-trim slice is [mott_start-1:mott_stop]",
+ "source": "Biopython test suite .ab1 files"
+}

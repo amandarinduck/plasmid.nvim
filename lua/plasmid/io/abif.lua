@@ -436,6 +436,13 @@ function M.parse(text, path)
     raw = { bytes = text, read_only = true },
   })
   rec.trace = t
+  -- The phred scores are the trace's, but everything that reasons about
+  -- quality -- trimming, whether a difference rests on a well-called base, a
+  -- base's vote in a consensus -- asks the record for `rec.quality`, so that
+  -- a read from a FASTA with a .qual sidecar and a read from a .ab1 are the
+  -- same thing to it. The array is shared, not copied: it is read-only to
+  -- every one of those callers.
+  rec.quality = t.quality
   return { records = { rec }, file = {} }
 end
 

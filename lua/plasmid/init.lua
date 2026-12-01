@@ -517,6 +517,16 @@ local function register_commands()
     if buf then require("plasmid.alignment").compare(buf, a.fargs) end
   end, { nargs = "*", complete = align_complete,
     desc = "Compare this record with another end to end (origin- and strand-independent when circular)" })
+  cmd("DnaConsensus", function(a)
+    local buf = cur()
+    if buf then require("plasmid.consensus").run(buf, a.fargs) end
+  end, { nargs = "*", complete = "file",
+    desc = "Consensus across a run of reads: coverage, where the reads disagree, and where they differ from this record" })
+  cmd("DnaConsensusWrite", function(a)
+    local buf = cur()
+    if buf then require("plasmid.consensus").write(buf, a.args) end
+  end, { nargs = 1, complete = "file",
+    desc = "Write the last consensus as FASTA (N where no read reached)" })
   cmd("DnaAlignAnnotate", function()
     -- runs from the alignment view as well as from the record's own buffer
     local AL = require("plasmid.alignment")

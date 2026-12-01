@@ -61,6 +61,19 @@ function M.setup()
   set("PlasmidAlignGap", { link = "DiffDelete" })
   set("PlasmidAlignCoord", { link = "LineNr" })
   set("PlasmidAlignSilent", { link = "Comment" })
+  -- A difference under a low phred score is dimmed rather than coloured by
+  -- what it would do to the protein: the first question is whether the base
+  -- is there at all.
+  set("PlasmidAlignLowQual", { link = "NonText" })
+  -- consensus across a run of reads (:DnaConsensus)
+  set("PlasmidConsensusDepth", { fg = "#86c06c", ctermfg = 107 })
+  set("PlasmidConsensusThin", { fg = "#e6a23c", ctermfg = 214 })
+  set("PlasmidConsensusGap", { fg = "#e05d5d", ctermfg = 167 })
+  set("PlasmidConsensusVariant", { link = "DiffText" })
+  set("PlasmidConsensusDiscord", { link = "WarningMsg" })
+  -- the single-character markers under the coverage profile: a foreground
+  -- colour, because a block of background on one cell reads as a cursor
+  set("PlasmidConsensusMark", { fg = "#2ac3de", ctermfg = 45, bold = true })
   set("PlasmidAlignMissense", { link = "WarningMsg" })
   set("PlasmidAlignNonsense", { link = "ErrorMsg" })
   -- Sanger chromatogram (:DnaTrace). The four dye curves borrow the base
